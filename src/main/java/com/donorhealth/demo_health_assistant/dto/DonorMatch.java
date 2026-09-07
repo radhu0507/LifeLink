@@ -15,15 +15,17 @@ public class DonorMatch {
     private final String location;
     private final long daysUntilEligible;
     private final LocalDate lastDonationDate;
+    private final int reliabilityScore;
 
     public DonorMatch(Long donorId, String name, String bloodGroup, String location,
-                      long daysUntilEligible, LocalDate lastDonationDate) {
+                      long daysUntilEligible, LocalDate lastDonationDate, int reliabilityScore) {
         this.donorId = donorId;
         this.name = name;
         this.bloodGroup = bloodGroup;
         this.location = location;
         this.daysUntilEligible = daysUntilEligible;
         this.lastDonationDate = lastDonationDate;
+        this.reliabilityScore = reliabilityScore;
     }
 
     public Long getDonorId() {
@@ -52,5 +54,9 @@ public class DonorMatch {
 
     public LocalDate getLastDonationDate() {
         return lastDonationDate;
+    }
+
+    public int getReliabilityScore() {
+        return reliabilityScore;
     }
 }
