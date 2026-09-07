@@ -56,8 +56,8 @@ class DonorMatchingControllerTest {
 
     private List<DonorMatch> sampleMatches() {
         return List.of(
-                new DonorMatch(10L, "Alice", "O+", "Chennai", 0L, LocalDate.of(2026, 8, 1)),
-                new DonorMatch(11L, "Bob", "A-", "Chennai", 0L, LocalDate.of(2026, 3, 1)));
+                new DonorMatch(10L, "Alice", "O+", "Chennai", 0L, LocalDate.of(2026, 8, 1), 80),
+                new DonorMatch(11L, "Bob", "A-", "Chennai", 0L, LocalDate.of(2026, 3, 1), 0));
     }
 
     @Test
@@ -85,6 +85,35 @@ class DonorMatchingControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Alice")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Bob")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Eligible now")));
+    }
+
+    @Test
+    void matchingResultsDisplayReliabilityScore() throws Exception {
+        when(donorMatchingService.findEligibleDonors(any(DonorSearchRequest.class)))
+                .thenReturn(sampleMatches());
+
+        mockMvc.perform(get("/matching/results")
+                        .with(SecurityMockMvcRequestPostProcessors.authentication(principalAuthentication()))
+                        .param("bloodGroup", "A+")
+                        .param("location", "Chennai"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("80/100")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("No donation history")));
+    }
+
+    @Test
+    void zeroReliabilityDisplaysUnratedLabelNotZero() throws Exception {
+        when(donorMatchingService.findEligibleDonors(any(DonorSearchRequest.class)))
+                .thenReturn(List.of(
+                        new DonorMatch(11L, "Bob", "A-", "Chennai", 0L, null, 0)));
+
+        mockMvc.perform(get("/matching/results")
+                        .with(SecurityMockMvcRequestPostProcessors.authentication(principalAuthentication()))
+                        .param("bloodGroup", "A+")
+                        .param("location", "Chennai"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("No donation history")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("0/100"))));
     }
 
     @Test

@@ -25,9 +25,10 @@ import static com.donorhealth.demo_health_assistant.service.BloodGroupCompat.com
  * (case-insensitive substring). Every 90-day eligibility decision is delegated
  * to {@link EligibilityService}; no eligibility calculation is duplicated here.
  *
- * <p>Results are sorted by most recent completed donation (engagement signal),
- * most recent first, donors who never donated last. Reliability score is not
- * used: it is not implemented yet.
+ * <p>Matches are rated by {@link ReliabilityScoreService} and sorted by
+ * reliability score descending, then most recent completed donation
+ * descending, then name ascending. Reliability and eligibility remain separate
+ * concepts; the eligibility filter is applied first and unchanged.
  */
 @Service
 public class DonorMatchingService {
@@ -37,13 +38,16 @@ public class DonorMatchingService {
     private final UserRepository userRepository;
     private final DonationService donationService;
     private final EligibilityService eligibilityService;
+    private final ReliabilityScoreService reliabilityScoreService;
 
     public DonorMatchingService(UserRepository userRepository,
                                 DonationService donationService,
-                                EligibilityService eligibilityService) {
+                                EligibilityService eligibilityService,
+                                ReliabilityScoreService reliabilityScoreService) {
         this.userRepository = userRepository;
         this.donationService = donationService;
         this.eligibilityService = eligibilityService;
+        this.reliabilityScoreService = reliabilityScoreService;
     }
 
     @Transactional(readOnly = true)
@@ -67,7 +71,8 @@ public class DonorMatchingService {
         }
 
         matches.sort(Comparator
-                .comparing(DonorMatch::getLastDonationDate, Comparator.nullsLast(Comparator.reverseOrder()))
+                .comparingInt(DonorMatch::getReliabilityScore).reversed()
+                .thenComparing(DonorMatch::getLastDonationDate, Comparator.nullsLast(Comparator.reverseOrder()))
                 .thenComparing(DonorMatch::getName, String::compareToIgnoreCase));
         return matches;
     }
@@ -77,13 +82,15 @@ public class DonorMatchingService {
                 donationService.getLatestCompletedDonation(user.getId());
         LocalDate lastDonationDate = latest.map(Donation::getDonationDate).orElse(null);
         long daysUntilEligible = eligibilityService.daysUntilEligible(user.getId());
+        int reliabilityScore = reliabilityScoreService.scoreFor(user.getId());
         return new DonorMatch(
                 user.getId(),
                 user.getName(),
                 user.getBloodGroup(),
                 user.getLocation(),
                 daysUntilEligible,
-                lastDonationDate);
+                lastDonationDate,
+                reliabilityScore);
     }
 
     private String normalize(String location) {

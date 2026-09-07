@@ -24,6 +24,7 @@ class DonorMatchingServiceTest {
     private UserRepository userRepository;
     private DonationService donationService;
     private EligibilityService eligibilityService;
+    private ReliabilityScoreService reliabilityScoreService;
     private DonorMatchingService matchingService;
 
     @BeforeEach
@@ -31,7 +32,8 @@ class DonorMatchingServiceTest {
         userRepository = mock(UserRepository.class);
         donationService = mock(DonationService.class);
         eligibilityService = mock(EligibilityService.class);
-        matchingService = new DonorMatchingService(userRepository, donationService, eligibilityService);
+        reliabilityScoreService = mock(ReliabilityScoreService.class);
+        matchingService = new DonorMatchingService(userRepository, donationService, eligibilityService, reliabilityScoreService);
     }
 
     private User donor(Long id, String name, String bloodGroup, String location) {
@@ -70,6 +72,10 @@ class DonorMatchingServiceTest {
         donation.setDonationDate(date);
         donation.setStatus(DonationStatus.COMPLETED);
         when(donationService.getLatestCompletedDonation(donorId)).thenReturn(Optional.of(donation));
+    }
+
+    private void withReliability(Long donorId, int score) {
+        when(reliabilityScoreService.scoreFor(donorId)).thenReturn(score);
     }
 
     // --- Compatible donor-group filtering (boundary) ---
@@ -158,10 +164,33 @@ class DonorMatchingServiceTest {
         assertTrue(matchingService.findEligibleDonors(request("A+", "Chennai")).isEmpty());
     }
 
-    // --- Ordering by donation recency (engagement) ---
+    // --- Ordering: reliability desc, then recency, then name ---
 
     @Test
-    void resultsOrderedByMostRecentDonation_first() {
+    void resultsOrderedByReliabilityScoreDescending_first() {
+        User low = donor(1L, "Alice", "A+", "Chennai");
+        User high = donor(2L, "Bob", "O+", "Chennai");
+        User mid = donor(3L, "Carol", "A-", "Chennai");
+        when(userRepository.findByRoleAndBloodGroupIn("INDIVIDUAL", Set.of("O-", "O+", "A-", "A+")))
+                .thenReturn(List.of(low, high, mid));
+        makeEligible(1L);
+        makeEligible(2L);
+        makeEligible(3L);
+        lastCompletedOn(1L, LocalDate.of(2026, 8, 1));
+        lastCompletedOn(2L, LocalDate.of(2026, 3, 1));
+        lastCompletedOn(3L, LocalDate.of(2026, 6, 1));
+        withReliability(1L, 40);
+        withReliability(2L, 90);
+        withReliability(3L, 60);
+
+        List<DonorMatch> result = matchingService.findEligibleDonors(request("A+", null));
+
+        assertEquals(List.of("Bob", "Carol", "Alice"),
+                result.stream().map(DonorMatch::getName).toList());
+    }
+
+    @Test
+    void equalReliability_orderedByMostRecentDonation() {
         User recent = donor(1L, "Alice", "A+", "Chennai");
         User older = donor(2L, "Bob", "O+", "Chennai");
         User never = donor(3L, "Carol", "A-", "Chennai");
@@ -173,6 +202,9 @@ class DonorMatchingServiceTest {
         lastCompletedOn(1L, LocalDate.of(2026, 8, 1));
         lastCompletedOn(2L, LocalDate.of(2026, 3, 1));
         lastCompletedOn(3L, null);
+        withReliability(1L, 70);
+        withReliability(2L, 70);
+        withReliability(3L, 70);
 
         List<DonorMatch> result = matchingService.findEligibleDonors(request("A+", null));
 
@@ -183,7 +215,7 @@ class DonorMatchingServiceTest {
     }
 
     @Test
-    void sameRecency_orderedByNameCaseInsensitive() {
+    void equalReliabilityAndRecency_orderedByNameCaseInsensitive() {
         User b = donor(1L, "bob", "A+", "Chennai");
         User a = donor(2L, "Alice", "O+", "Chennai");
         when(userRepository.findByRoleAndBloodGroupIn("INDIVIDUAL", Set.of("O-", "O+", "A-", "A+")))
@@ -192,11 +224,43 @@ class DonorMatchingServiceTest {
         makeEligible(2L);
         lastCompletedOn(1L, LocalDate.of(2026, 6, 1));
         lastCompletedOn(2L, LocalDate.of(2026, 6, 1));
+        withReliability(1L, 80);
+        withReliability(2L, 80);
 
         List<DonorMatch> result = matchingService.findEligibleDonors(request("A+", null));
 
         assertEquals(List.of("Alice", "bob"),
                 result.stream().map(DonorMatch::getName).toList());
+    }
+
+    // --- Reliability score population ---
+
+    @Test
+    void reliabilityScore_populatedFromService() {
+        User donor = donor(1L, "Alice", "A+", "Chennai");
+        when(userRepository.findByRoleAndBloodGroupIn("INDIVIDUAL", Set.of("O-", "O+", "A-", "A+")))
+                .thenReturn(List.of(donor));
+        makeEligible(1L);
+        lastCompletedOn(1L, LocalDate.of(2026, 3, 1));
+        withReliability(1L, 58);
+
+        DonorMatch match = matchingService.findEligibleDonors(request("A+", null)).get(0);
+
+        assertEquals(58, match.getReliabilityScore());
+    }
+
+    @Test
+    void reliabilityScore_zeroForNoHistory() {
+        User donor = donor(1L, "Alice", "A+", "Chennai");
+        when(userRepository.findByRoleAndBloodGroupIn("INDIVIDUAL", Set.of("O-", "O+", "A-", "A+")))
+                .thenReturn(List.of(donor));
+        makeEligible(1L);
+        lastCompletedOn(1L, null);
+        withReliability(1L, 0);
+
+        DonorMatch match = matchingService.findEligibleDonors(request("A+", null)).get(0);
+
+        assertEquals(0, match.getReliabilityScore());
     }
 
     // --- Empty results ---
@@ -211,6 +275,7 @@ class DonorMatchingServiceTest {
         assertTrue(result.isEmpty());
         verifyNoInteractions(donationService);
         verifyNoInteractions(eligibilityService);
+        verifyNoInteractions(reliabilityScoreService);
     }
 
     // --- Invalid requests ---
@@ -223,6 +288,7 @@ class DonorMatchingServiceTest {
         verifyNoInteractions(userRepository);
         verifyNoInteractions(donationService);
         verifyNoInteractions(eligibilityService);
+        verifyNoInteractions(reliabilityScoreService);
     }
 
     @Test
@@ -244,6 +310,7 @@ class DonorMatchingServiceTest {
                 .thenReturn(List.of(donor));
         makeEligible(1L);
         lastCompletedOn(1L, LocalDate.of(2026, 3, 1));
+        withReliability(1L, 85);
 
         DonorMatch match = matchingService.findEligibleDonors(request("A+", null)).get(0);
 
@@ -254,18 +321,18 @@ class DonorMatchingServiceTest {
         assertEquals(0L, match.getDaysUntilEligible());
         assertTrue(match.isEligible());
         assertEquals(LocalDate.of(2026, 3, 1), match.getLastDonationDate());
+        assertEquals(85, match.getReliabilityScore());
         assertThrows(NoSuchMethodException.class, () -> match.getClass().getMethod("getPhone"));
         assertThrows(NoSuchMethodException.class, () -> match.getClass().getMethod("getEmail"));
         assertThrows(NoSuchMethodException.class, () -> match.getClass().getMethod("getPasswordHash"));
         assertThrows(NoSuchMethodException.class, () -> match.getClass().getMethod("getGovIdNumber"));
         assertThrows(NoSuchMethodException.class, () -> match.getClass().getMethod("isVerified"));
-        assertThrows(NoSuchMethodException.class, () -> match.getClass().getMethod("getReliabilityScore"));
     }
 
     // --- Delegation sanity ---
 
     @Test
-    void daysUntilEligible_delegatedToEligibilityService() {
+    void ratingsDelegatedToReliabilityScoreService() {
         User donor = donor(1L, "Alice", "A+", "Chennai");
         when(userRepository.findByRoleAndBloodGroupIn("INDIVIDUAL", Set.of("O-", "O+", "A-", "A+")))
                 .thenReturn(List.of(donor));
@@ -276,5 +343,7 @@ class DonorMatchingServiceTest {
 
         verify(eligibilityService).daysUntilEligible(1L);
         verify(donationService).getLatestCompletedDonation(1L);
+        verify(reliabilityScoreService).scoreFor(1L);
+        verifyNoMoreInteractions(reliabilityScoreService);
     }
 }
