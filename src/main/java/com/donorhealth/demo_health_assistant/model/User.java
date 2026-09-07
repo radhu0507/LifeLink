@@ -32,6 +32,12 @@ public class User {
         @Column(name = "reliability_score", nullable = false)
         private int reliabilityScore = 0;
 
+        @Column(name = "blood_group", length = 4)
+        private String bloodGroup;
+
+        @Column(length = 100)
+        private String location;
+
         // JPA requires a no-args constructor
         public User() {
         }
@@ -108,6 +114,22 @@ public class User {
 
         public void setReliabilityScore(int reliabilityScore) {
             this.reliabilityScore = reliabilityScore;
+        }
+
+        public String getBloodGroup() {
+            return bloodGroup;
+        }
+
+        public void setBloodGroup(String bloodGroup) {
+            this.bloodGroup = bloodGroup;
+        }
+
+        public String getLocation() {
+            return location;
+        }
+
+        public void setLocation(String location) {
+            this.location = location;
         }
     }
 
