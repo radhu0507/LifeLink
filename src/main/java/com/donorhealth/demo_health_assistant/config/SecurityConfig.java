@@ -1,15 +1,16 @@
 package com.donorhealth.demo_health_assistant.config;
 
+import com.donorhealth.demo_health_assistant.security.CustomAuthenticationFailureHandler;
 import com.donorhealth.demo_health_assistant.security.CustomUserDetailsService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 
 @Configuration
 @EnableWebSecurity
@@ -26,13 +27,17 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    
-   @Bean
-   public DaoAuthenticationProvider authenticationProvider() {
-     DaoAuthenticationProvider provider = new DaoAuthenticationProvider(customUserDetailsService);
-    provider.setPasswordEncoder(passwordEncoder());
-     return provider;
-      } 
+    @Bean
+    public DaoAuthenticationProvider authenticationProvider() {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(customUserDetailsService);
+        provider.setPasswordEncoder(passwordEncoder());
+        return provider;
+    }
+
+    @Bean
+    public AuthenticationFailureHandler authenticationFailureHandler() {
+        return new CustomAuthenticationFailureHandler();
+    }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -41,6 +46,7 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/register", "/register/**",
                     "/login",
+                    "/verify-otp", "/verify-otp/**",
                     "/css/**", "/js/**", "/images/**", "/webjars/**"
                 ).permitAll()
                 .anyRequest().authenticated()
@@ -48,9 +54,9 @@ public class SecurityConfig {
             .authenticationProvider(authenticationProvider())
             .formLogin(form -> form
                 .loginPage("/login")
-                .usernameParameter("email")   // our login form submits "email", not "username"
+                .usernameParameter("email")
                 .defaultSuccessUrl("/", true)
-                .failureUrl("/login?error")
+                .failureHandler(authenticationFailureHandler())
                 .permitAll()
             )
             .logout(logout -> logout
