@@ -1,5 +1,6 @@
 package com.donorhealth.demo_health_assistant.model;
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users")
@@ -37,6 +38,13 @@ public class User {
 
         @Column(length = 100)
         private String location;
+
+        @Column(name = "email_verified", nullable = false)
+        private boolean emailVerified = false;
+        @Column(name = "otp_code")
+        private String otpCode;
+        @Column(name = "otp_expiry")
+        private LocalDateTime otpExpiry;
 
         // JPA requires a no-args constructor
         public User() {
@@ -130,6 +138,25 @@ public class User {
 
         public void setLocation(String location) {
             this.location = location;
+        }
+        public boolean isEmailVerified() {
+            return emailVerified;
+        }
+
+        public void setEmailVerified(boolean emailVerified) {
+            this.emailVerified = emailVerified;
+        }
+        public String getOtpCode() {
+            return otpCode;
+        }
+        public void setOtpCode(String otpCode) {
+            this.otpCode = otpCode;
+        }
+        public LocalDateTime getOtpExpiry() {
+            return otpExpiry;
+        }
+        public void setOtpExpiry(LocalDateTime otpExpiry) {
+            this.otpExpiry = otpExpiry;
         }
     }
 
