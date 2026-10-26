@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request blood — LifeLink</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-9 col-lg-7">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h3 class="card-title mb-1">Request blood</h3>
+                    <p class="text-muted mb-4">
+                        Upload the doctor's prescription or hospital proof. An admin checks every request
+                        before donors can see it.
+                    </p>
+
+                    <form id="request-form" th:action="@{/blood-request/create}" th:object="${bloodRequestDto}"
+                          method="post" enctype="multipart/form-data">
+
+                        <div class="mb-3">
+                            <label for="patientName" class="form-label">Patient name</label>
+                            <input type="text" class="form-control" id="patientName" th:field="*{patientName}"
+                                   th:classappend="${#fields.hasErrors('patientName')} ? 'is-invalid'"
+                                   maxlength="100" required>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('patientName')}"
+                                 th:errors="*{patientName}"></div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-7">
+                                <label for="bloodGroup" class="form-label">Blood group</label>
+                                <select class="form-select" id="bloodGroup" th:field="*{bloodGroup}"
+                                        th:classappend="${#fields.hasErrors('bloodGroup')} ? 'is-invalid'" required>
+                                    <option value="" selected disabled>Select</option>
+                                    <option value="A+">A+</option>
+                                    <option value="A-">A−</option>
+                                    <option value="B+">B+</option>
+                                    <option value="B-">B−</option>
+                                    <option value="AB+">AB+</option>
+                                    <option value="AB-">AB−</option>
+                                    <option value="O+">O+</option>
+                                    <option value="O-">O−</option>
+                                </select>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('bloodGroup')}"
+                                     th:errors="*{bloodGroup}"></div>
+                            </div>
+                            <div class="col-5">
+                                <label for="unitsNeeded" class="form-label">Units needed</label>
+                                <input type="number" class="form-control" id="unitsNeeded" th:field="*{unitsNeeded}"
+                                       th:classappend="${#fields.hasErrors('unitsNeeded')} ? 'is-invalid'"
+                                       min="1" max="20" inputmode="numeric" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('unitsNeeded')}"
+                                     th:errors="*{unitsNeeded}"></div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="hospitalName" class="form-label">Hospital name</label>
+                            <input type="text" class="form-control" id="hospitalName" th:field="*{hospitalName}"
+                                   th:classappend="${#fields.hasErrors('hospitalName')} ? 'is-invalid'"
+                                   maxlength="150" required>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('hospitalName')}"
+                                 th:errors="*{hospitalName}"></div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="hospitalAddress" class="form-label">Hospital address</label>
+                            <textarea class="form-control" id="hospitalAddress" th:field="*{hospitalAddress}"
+                                      th:classappend="${#fields.hasErrors('hospitalAddress')} ? 'is-invalid'"
+                                      rows="2" maxlength="255" required></textarea>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('hospitalAddress')}"
+                                 th:errors="*{hospitalAddress}"></div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-sm-6">
+                                <label for="city" class="form-label">City</label>
+                                <input type="text" class="form-control" id="city" th:field="*{city}"
+                                       th:classappend="${#fields.hasErrors('city')} ? 'is-invalid'"
+                                       maxlength="100" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('city')}"
+                                     th:errors="*{city}"></div>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label for="contactNumber" class="form-label">Contact number</label>
+                                <input type="tel" class="form-control" id="contactNumber" th:field="*{contactNumber}"
+                                       th:classappend="${#fields.hasErrors('contactNumber')} ? 'is-invalid'"
+                                       placeholder="10-digit mobile number" inputmode="numeric" maxlength="10"
+                                       pattern="[6-9][0-9]{9}"
+                                       title="Enter a 10-digit mobile number starting with 6, 7, 8 or 9" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('contactNumber')}"
+                                     th:errors="*{contactNumber}"></div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="prescriptionProof" class="form-label">
+                                Doctor's prescription or hospital proof
+                            </label>
+                            <input type="file" class="form-control" id="prescriptionProof" name="prescriptionProof"
+                                   th:classappend="${#fields.hasErrors('prescriptionProof')} ? 'is-invalid'"
+                                   accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('prescriptionProof')}"
+                                 th:errors="*{prescriptionProof}"></div>
+                            <div class="form-text">PDF, JPG or PNG, up to 5 MB. Choose the file again if the form reloads.</div>
+                            <div class="text-danger small mt-1 d-none" id="file-error" role="alert"></div>
+                        </div>
+
+                        <button type="submit" id="submit-btn" class="btn btn-danger w-100">Submit request</button>
+                    </form>
+
+                    <p class="text-center mt-3 mb-0">
+                        <a th:href="@{/blood-request/my}">View my requests</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    var fileInput = document.getElementById('prescriptionProof');
+    var fileError = document.getElementById('file-error');
+
+    fileInput.addEventListener('change', function () {
+        fileError.classList.add('d-none');
+        var file = fileInput.files[0];
+        if (!file) {
+            return;
+        }
+        var allowed = ['application/pdf', 'image/jpeg', 'image/png'];
+        var message = '';
+        if (allowed.indexOf(file.type) === -1) {
+            message = 'Only PDF, JPG or PNG files are allowed.';
+        } else if (file.size > 5 * 1024 * 1024) {
+            message = 'This file is larger than 5 MB. Please choose a smaller file.';
+        }
+        if (message) {
+            fileInput.value = '';
+            fileError.textContent = message;
+            fileError.classList.remove('d-none');
+        }
+    });
+
+    // Stop double submissions while a large file uploads
+    document.getElementById('request-form').addEventListener('submit', function () {
+        var button = document.getElementById('submit-btn');
+        button.disabled = true;
+        button.textContent = 'Uploading…';
+    });
+</script>
+</body>
+</html>

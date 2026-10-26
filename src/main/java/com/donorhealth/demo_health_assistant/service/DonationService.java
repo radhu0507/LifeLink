@@ -1,12 +1,12 @@
 package com.donorhealth.demo_health_assistant.service;
-
+import org.springframework.transaction.annotation.Transactional;
 import com.donorhealth.demo_health_assistant.dto.DonationRequest;
 import com.donorhealth.demo_health_assistant.model.Donation;
 import com.donorhealth.demo_health_assistant.model.DonationStatus;
 import com.donorhealth.demo_health_assistant.model.User;
 import com.donorhealth.demo_health_assistant.repository.DonationRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+
 
 import java.util.List;
 import java.util.Optional;
@@ -49,5 +49,10 @@ public class DonationService {
     @Transactional(readOnly = true)
     public Optional<Donation> getLatestCompletedDonation(Long donorId) {
         return donationRepository.findFirstByDonorIdAndStatusOrderByDonationDateDesc(donorId, DonationStatus.COMPLETED);
+    }
+    @Transactional
+    public Donation attachReceipt(Donation donation, String receiptFilePath) {
+        donation.setReceiptFilePath(receiptFilePath);
+        return donationRepository.save(donation);
     }
 }

@@ -1,29 +1,355 @@
+
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard — Donor Health Assistant</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
 
+    <title>LifeLink — Dashboard</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <style>
+        body {
+            background: #f5f7fb;
+            font-family: Arial, sans-serif;
+        }
+
+        .navbar {
+            background: #ffffff;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .brand {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #dc2626;
+        }
+
+        .dashboard-header {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            color: white;
+            border-radius: 20px;
+            padding: 35px;
+        }
+
+        .dashboard-header h1 {
+            font-weight: 700;
+        }
+
+        .feature-card {
+            background: white;
+            border: none;
+            border-radius: 18px;
+            padding: 25px;
+            height: 100%;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.06);
+            transition: 0.25s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.10);
+        }
+
+        .feature-icon {
+            width: 55px;
+            height: 55px;
+            border-radius: 14px;
+            background: #fee2e2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.7rem;
+            margin-bottom: 18px;
+        }
+
+        .feature-card h5 {
+            font-weight: 700;
+        }
+
+        .feature-card p {
+            color: #6b7280;
+            min-height: 48px;
+        }
+
+        .btn-lifelink {
+            background: #dc2626;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 18px;
+        }
+
+        .btn-lifelink:hover {
+            background: #b91c1c;
+            color: white;
+        }
+
+        .logout-btn {
+            border-radius: 10px;
+        }
+
+        .role-badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 6px 12px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg">
+    <div class="container py-2">
+
+        <a class="navbar-brand brand" th:href="@{/}">
+            ❤️ LifeLink
+        </a>
+
+        <div class="ms-auto">
+            <form th:action="@{/logout}" method="post">
+                <button type="submit"
+                        class="btn btn-outline-danger logout-btn">
+                    Log out
+                </button>
+            </form>
+        </div>
+
+    </div>
+</nav>
+
+
+<!-- MAIN CONTENT -->
 <div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-12 col-md-8">
-            <div class="card shadow-sm">
-                <div class="card-body p-4">
-                    <h3>Welcome, <span th:text="${user.name}">User</span> 👋</h3>
-                    <p class="text-muted mb-1">Role: <span th:text="${user.role}">ROLE</span></p>
-                    <p class="text-muted">This is a placeholder — the real dashboard (profile, reliability score,
-                        smart filters) comes later in the roadmap.</p>
-                    <form th:action="@{/logout}" method="post">
-                        <button type="submit" class="btn btn-outline-danger">Log out</button>
-                    </form>
-                </div>
+
+    <!-- WELCOME -->
+    <div class="dashboard-header mb-5">
+
+        <h1>
+            Welcome,
+            <span th:text="${user.name}">User</span> 👋
+        </h1>
+
+        <p class="mb-0">
+            Your LifeLink donor health dashboard
+        </p>
+
+        <div class="role-badge">
+            Role:
+            <strong th:text="${user.role}">INDIVIDUAL</strong>
+        </div>
+
+    </div>
+
+
+    <!-- FEATURES -->
+    <div class="row g-4">
+
+        <!-- PROFILE -->
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="feature-card">
+
+                <div class="feature-icon">👤</div>
+
+                <h5>My Profile</h5>
+
+                <p>
+                    View and manage your donor information,
+                    blood group, location and personal details.
+                </p>
+
+                <a th:href="@{/profile}"
+                   class="btn btn-lifelink">
+                    View Profile →
+                </a>
+
             </div>
         </div>
+
+
+        <!-- DONATION -->
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="feature-card">
+
+                <div class="feature-icon">🩸</div>
+
+                <h5>Donate Blood</h5>
+
+                <p>
+                    Create a donation request and manage
+                    your blood donation activities.
+                </p>
+
+                <a th:href="@{/donations}"
+                   class="btn btn-lifelink">
+                    Donate Blood →
+                </a>
+
+            </div>
+        </div>
+
+
+        <!-- DONATION HISTORY -->
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="feature-card">
+
+                <div class="feature-icon">📋</div>
+
+                <h5>Donation History</h5>
+
+                <p>
+                    View your previous donation records
+                    and activity history.
+                </p>
+
+                <a th:href="@{/donations}"
+                   class="btn btn-lifelink">
+                    View History →
+                </a>
+
+            </div>
+        </div>
+
+
+        <!-- DONOR MATCHING -->
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="feature-card">
+
+                <div class="feature-icon">🔎</div>
+
+                <h5>Find Donors</h5>
+
+                <p>
+                    Find suitable blood donors based on
+                    blood group and other matching criteria.
+                </p>
+
+                <a th:href="@{/matching}"
+                   class="btn btn-lifelink">
+                    Find Donors →
+                </a>
+
+            </div>
+        </div>
+
+
+        <!-- RELIABILITY -->
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="feature-card">
+
+                <div class="feature-icon">⭐</div>
+
+                <h5>Reliability Score</h5>
+
+                <p>
+                    View your donor reliability score and
+                    understand your donation activity.
+                </p>
+
+                <a th:href="@{/profile}"
+                   class="btn btn-lifelink">
+                    View Score →
+                </a>
+
+            </div>
+        </div>
+
+
+        <!-- EDIT PROFILE -->
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="feature-card">
+
+                <div class="feature-icon">⚙️</div>
+
+                <h5>Edit Profile</h5>
+
+                <p>
+                    Update your personal information and
+                    keep your donor profile accurate.
+                </p>
+
+                <a th:href="@{/profile/edit}"
+                   class="btn btn-lifelink">
+                    Edit Profile →
+                </a>
+
+            </div>
+        </div>
+
+
+        <!-- REQUEST BLOOD -->
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="feature-card">
+
+                <div class="feature-icon">🩸</div>
+
+                <h5>Request Blood</h5>
+
+                <p>
+                    Submit a blood request with supporting proof
+                    for administrator verification.
+                </p>
+
+                <a th:href="@{/blood-request/create}"
+                   class="btn btn-lifelink">
+                    Request Blood →
+                </a>
+
+            </div>
+        </div>
+
+
+        <!-- MY BLOOD REQUESTS -->
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="feature-card">
+
+                <div class="feature-icon">📋</div>
+
+                <h5>My Blood Requests</h5>
+
+                <p>
+                    Track your blood requests, approval status
+                    and any rejection reasons.
+                </p>
+
+                <a th:href="@{/blood-request/my}"
+                   class="btn btn-lifelink">
+                    View My Requests →
+                </a>
+
+            </div>
+        </div>
+
+
+        <!-- VERIFIED BLOOD REQUESTS -->
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="feature-card">
+
+                <div class="feature-icon">✅</div>
+
+                <h5>Verified Blood Requests</h5>
+
+                <p>
+                    View blood requests that have been approved
+                    by an administrator.
+                </p>
+
+                <a th:href="@{/blood-requests}"
+                   class="btn btn-lifelink">
+                    View Verified Requests →
+                </a>
+
+            </div>
+        </div>
+
     </div>
+
 </div>
 
 </body>

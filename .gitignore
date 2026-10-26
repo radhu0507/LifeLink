@@ -32,3 +32,15 @@ src/main/resources/application.properties
 
 ### VS Code ###
 .vscode/
+uploads/
+
+# Private donor documents
+private-uploads/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Log files
+*.log

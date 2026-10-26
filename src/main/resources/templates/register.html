@@ -1,85 +1,695 @@
+
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register — Donor Health Assistant</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Create your LifeLink account</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <style>
+        :root {
+            --ink: #1d2330;
+            --muted: #667085;
+            --red: #b3202f;
+            --red-dark: #8f1824;
+            --line: #e3e6eb;
+            --bg: #f5f6f8;
+            --tint: #fbeceb;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        }
+
+        .reg-card {
+            max-width: 640px;
+            margin: 1rem auto 2rem;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 1.25rem;
+        }
+
+        @media (min-width: 576px) {
+            .reg-card {
+                margin-top: 2rem;
+                padding: 2rem;
+            }
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            font-weight: 700;
+            color: var(--red);
+            font-size: 1.1rem;
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin: .75rem 0 .25rem;
+        }
+
+        .sub {
+            color: var(--muted);
+            margin-bottom: 1.25rem;
+        }
+
+        .role-switch {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: .5rem;
+        }
+
+        .role-switch input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .role-switch label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 52px;
+            padding: .5rem .25rem;
+            text-align: center;
+            font-weight: 600;
+            font-size: .95rem;
+            background: #fff;
+            border: 1.5px solid var(--line);
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .role-switch input:checked + label {
+            border-color: var(--red);
+            background: var(--tint);
+            color: var(--red-dark);
+        }
+
+        .role-switch input:focus-visible + label {
+            outline: 3px solid rgba(179, 32, 47, .35);
+            outline-offset: 2px;
+        }
+
+        .hint {
+            color: var(--muted);
+            font-size: .92rem;
+            margin: .6rem 0 1.25rem;
+            min-height: 1.4em;
+        }
+
+        .form-label {
+            font-weight: 600;
+            margin-bottom: .35rem;
+        }
+
+        .form-label.req::after {
+            content: " *";
+            color: var(--red);
+        }
+
+        .form-control,
+        .form-select {
+            padding: .7rem .85rem;
+            border-radius: 10px;
+            border-color: #d5d9e0;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--red);
+            box-shadow: 0 0 0 .2rem rgba(179, 32, 47, .15);
+        }
+
+        fieldset {
+            border: 0;
+            padding: 0;
+            margin: 0;
+            min-width: 0;
+        }
+
+        fieldset[hidden] {
+            display: none;
+        }
+
+        .section-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin: 1.5rem 0 .25rem;
+        }
+
+        .section-help {
+            color: var(--muted);
+            font-size: .9rem;
+            margin-bottom: .75rem;
+        }
+
+        .stock-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: .6rem;
+        }
+
+        @media (min-width: 576px) {
+            .stock-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .stock-item {
+            display: flex;
+            align-items: center;
+            gap: .4rem;
+            padding: .45rem .65rem;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+        }
+
+        .stock-item:focus-within {
+            border-color: var(--red);
+            box-shadow: 0 0 0 .2rem rgba(179, 32, 47, .15);
+        }
+
+        .stock-item .type {
+            min-width: 2.3rem;
+            font-weight: 700;
+            font-size: 1.05rem;
+            color: var(--red);
+        }
+
+        .stock-item input {
+            width: 100%;
+            min-width: 0;
+            padding: .3rem;
+            border: 0;
+            background: transparent;
+            text-align: right;
+            font-weight: 600;
+            font-size: 1rem;
+            outline: 0;
+        }
+
+        .stock-total {
+            display: flex;
+            justify-content: space-between;
+            margin-top: .75rem;
+            padding: .6rem .85rem;
+            background: var(--bg);
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .org-note {
+            margin-top: 1.25rem;
+            padding: .75rem .9rem;
+            background: var(--tint);
+            color: var(--red-dark);
+            border-radius: 10px;
+            font-size: .92rem;
+        }
+
+        .btn-submit {
+            width: 100%;
+            margin-top: 1.5rem;
+            padding: .85rem;
+            background: var(--red);
+            border: 0;
+            border-radius: 10px;
+            color: #fff;
+            font-weight: 600;
+            font-size: 1.05rem;
+        }
+
+        .btn-submit:hover,
+        .btn-submit:focus-visible {
+            background: var(--red-dark);
+            color: #fff;
+        }
+
+        .login-link {
+            text-align: center;
+            margin: 1.1rem 0 0;
+            color: var(--muted);
+        }
+
+        .login-link a {
+            color: var(--red);
+            font-weight: 600;
+            text-decoration: none;
+        }
+    </style>
 </head>
-<body class="bg-light">
 
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-12 col-sm-10 col-md-7 col-lg-5">
-            <div class="card shadow-sm">
-                <div class="card-body p-4">
-                    <h3 class="card-title mb-1 text-center">Create your account</h3>
-                    <p class="text-muted text-center mb-4">LifeLink</p>
+<body>
+<div class="container px-3">
+    <main class="reg-card">
 
-                    <div th:if="${duplicateError}" class="alert alert-danger" role="alert">
-                        <span th:text="${duplicateError}">Duplicate error</span>
+        <div class="brand">
+            <svg width="22" height="22" viewBox="0 0 24 24"
+                 fill="currentColor" aria-hidden="true">
+                <path d="M12 2.5c-3.2 4.2-6.5 7.7-6.5 11.7a6.5 6.5 0 0 0 13 0c0-4-3.3-7.5-6.5-11.7z"/>
+            </svg>
+            LifeLink
+        </div>
+
+        <h1>Create your account</h1>
+        <p class="sub">
+            Choose who you are. We’ll ask only for what that role needs.
+            Fields marked * are required.
+        </p>
+
+        <!-- Server-side errors -->
+        <div th:if="${duplicateError}"
+             class="alert alert-danger" role="alert"
+             th:text="${duplicateError}"></div>
+
+        <div th:if="${registrationError}"
+             class="alert alert-danger" role="alert"
+             th:text="${registrationError}"></div>
+
+        <form th:action="@{/register}"
+              th:object="${registerRequest}"
+              method="post">
+
+            <!-- Role selection -->
+            <div class="role-switch"
+                 role="radiogroup"
+                 aria-label="I am registering as">
+
+                <input type="radio"
+                       name="role"
+                       id="role-individual"
+                       value="INDIVIDUAL"
+                       th:checked="${registerRequest.role == null or registerRequest.role == 'INDIVIDUAL'}">
+                <label for="role-individual">Individual</label>
+
+                <input type="radio"
+                       name="role"
+                       id="role-hospital"
+                       value="HOSPITAL"
+                       th:checked="${registerRequest.role == 'HOSPITAL'}">
+                <label for="role-hospital">Hospital</label>
+
+                <input type="radio"
+                       name="role"
+                       id="role-bank"
+                       value="BLOOD_BANK"
+                       th:checked="${registerRequest.role == 'BLOOD_BANK'}">
+                <label for="role-bank">Blood bank</label>
+            </div>
+
+            <div class="text-danger small mt-2"
+                 th:if="${#fields.hasErrors('role')}"
+                 th:errors="*{role}"></div>
+
+            <p class="hint" id="role-hint" aria-live="polite"></p>
+
+            <!-- Common fields -->
+            <div class="mb-3">
+                <label class="form-label" for="name" id="name-label">
+                    Full name
+                </label>
+                <input class="form-control"
+                       type="text"
+                       id="name"
+                       th:field="*{name}"
+                       th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'"
+                       required minlength="2"
+                       autocomplete="name">
+                <div class="invalid-feedback"
+                     th:if="${#fields.hasErrors('name')}"
+                     th:errors="*{name}"></div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" for="phone" id="phone-label">
+                    Phone number
+                </label>
+                <input class="form-control"
+                       type="tel"
+                       id="phone"
+                       th:field="*{phone}"
+                       th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'"
+                       required inputmode="numeric"
+                       maxlength="10"
+                       pattern="[6-9][0-9]{9}"
+                       placeholder="10-digit mobile number"
+                       title="Enter a 10-digit mobile number starting with 6, 7, 8 or 9"
+                       autocomplete="tel">
+                <div class="invalid-feedback"
+                     th:if="${#fields.hasErrors('phone')}"
+                     th:errors="*{phone}"></div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" for="email">Email address</label>
+                <input class="form-control"
+                       type="email"
+                       id="email"
+                       th:field="*{email}"
+                       th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'"
+                       required autocomplete="email">
+                <div class="invalid-feedback"
+                     th:if="${#fields.hasErrors('email')}"
+                     th:errors="*{email}"></div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" for="password">Password</label>
+
+                <div class="input-group has-validation">
+                    <input class="form-control"
+                           type="password"
+                           id="password"
+                           th:field="*{password}"
+                           th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'"
+                           required minlength="8"
+                           autocomplete="new-password"
+                           style="border-radius:10px 0 0 10px">
+
+                    <button class="btn btn-outline-secondary"
+                            type="button"
+                            id="toggle-pw"
+                            aria-label="Show password"
+                            style="border-radius:0 10px 10px 0">
+                        Show
+                    </button>
+                </div>
+
+                <div class="text-danger small"
+                     th:if="${#fields.hasErrors('password')}"
+                     th:errors="*{password}"></div>
+
+                <div class="form-text">At least 8 characters.</div>
+            </div>
+
+            <!-- Individual fields -->
+            <fieldset data-for="INDIVIDUAL">
+                <div class="mb-3">
+                    <label class="form-label req" for="bloodGroup">
+                        Blood type
+                    </label>
+
+                    <select class="form-select"
+                            id="bloodGroup"
+                            th:field="*{bloodGroup}"
+                            th:classappend="${#fields.hasErrors('bloodGroup')} ? 'is-invalid'"
+                            required>
+                        <option value="">Select your blood type</option>
+                        <option value="A+">A+</option>
+                        <option value="A-">A-</option>
+                        <option value="B+">B+</option>
+                        <option value="B-">B-</option>
+                        <option value="AB+">AB+</option>
+                        <option value="AB-">AB-</option>
+                        <option value="O+">O+</option>
+                        <option value="O-">O-</option>
+                    </select>
+
+                    <div class="invalid-feedback"
+                         th:if="${#fields.hasErrors('bloodGroup')}"
+                         th:errors="*{bloodGroup}"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label req" for="location">
+                        City or area
+                    </label>
+
+                    <input class="form-control"
+                           type="text"
+                           id="location"
+                           th:field="*{location}"
+                           th:classappend="${#fields.hasErrors('location')} ? 'is-invalid'"
+                           required maxlength="100"
+                           placeholder="e.g. Anna Nagar, Chennai"
+                           autocomplete="address-level2">
+
+                    <div class="invalid-feedback"
+                         th:if="${#fields.hasErrors('location')}"
+                         th:errors="*{location}"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="govIdNumber">
+                        Government ID number (optional)
+                    </label>
+
+                    <input class="form-control"
+                           type="text"
+                           id="govIdNumber"
+                           th:field="*{govIdNumber}"
+                           th:classappend="${#fields.hasErrors('govIdNumber')} ? 'is-invalid'">
+
+                    <div class="invalid-feedback"
+                         th:if="${#fields.hasErrors('govIdNumber')}"
+                         th:errors="*{govIdNumber}"></div>
+                </div>
+            </fieldset>
+
+            <!-- Hospital and blood bank fields -->
+            <fieldset data-for="HOSPITAL BLOOD_BANK" hidden disabled>
+
+                <div class="mb-3">
+                    <label class="form-label req" for="address">
+                        Address
+                    </label>
+
+                    <textarea class="form-control"
+                              id="address"
+                              th:field="*{address}"
+                              th:classappend="${#fields.hasErrors('address')} ? 'is-invalid'"
+                              rows="2"
+                              required maxlength="255"
+                              autocomplete="street-address"></textarea>
+
+                    <div class="invalid-feedback"
+                         th:if="${#fields.hasErrors('address')}"
+                         th:errors="*{address}"></div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-sm-6">
+                        <label class="form-label req" for="city">
+                            City
+                        </label>
+
+                        <input class="form-control"
+                               type="text"
+                               id="city"
+                               th:field="*{city}"
+                               th:classappend="${#fields.hasErrors('city')} ? 'is-invalid'"
+                               required maxlength="100"
+                               autocomplete="address-level2">
+
+                        <div class="invalid-feedback"
+                             th:if="${#fields.hasErrors('city')}"
+                             th:errors="*{city}"></div>
                     </div>
 
-                    <form th:action="@{/register}" th:object="${registerRequest}" method="post" novalidate>
+                    <div class="col-12 col-sm-6">
+                        <label class="form-label req" for="licenseNumber">
+                            License or registration number
+                        </label>
 
-                        <div class="mb-3">
-                            <label for="name" class="form-label">Full name</label>
-                            <input type="text" class="form-control" id="name" th:field="*{name}"
-                                   th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
-                            <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
-                        </div>
+                        <input class="form-control"
+                               type="text"
+                               id="licenseNumber"
+                               th:field="*{licenseNumber}"
+                               th:classappend="${#fields.hasErrors('licenseNumber')} ? 'is-invalid'"
+                               required maxlength="50">
 
-                        <div class="mb-3">
-                            <label for="phone" class="form-label">Phone number</label>
-                            <input type="tel" class="form-control" id="phone" th:field="*{phone}"
-                                   placeholder="10-digit mobile number"
-                                   th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'">
-                            <div class="invalid-feedback" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="email" class="form-label">Email address</label>
-                            <input type="email" class="form-control" id="email" th:field="*{email}"
-                                   th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
-                            <div class="invalid-feedback" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="password" class="form-label">Password</label>
-                            <input type="password" class="form-control" id="password" th:field="*{password}"
-                                   th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'">
-                            <div class="invalid-feedback" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
-                            <div class="form-text">At least 8 characters.</div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="role" class="form-label">I am registering as</label>
-                            <select class="form-select" id="role" th:field="*{role}"
-                                    th:classappend="${#fields.hasErrors('role')} ? 'is-invalid'">
-                                <option value="" disabled selected>Choose a role</option>
-                                <option value="INDIVIDUAL">Individual donor</option>
-                                <option value="HOSPITAL">Hospital</option>
-                                <option value="BLOOD_BANK">Blood Bank</option>
-                            </select>
-                            <div class="invalid-feedback" th:if="${#fields.hasErrors('role')}" th:errors="*{role}"></div>
-                        </div>
-
-                        <div class="mb-4">
-                            <label for="govIdNumber" class="form-label">Government ID number <span class="text-muted">(optional for now)</span></label>
-                            <input type="text" class="form-control" id="govIdNumber" th:field="*{govIdNumber}">
-                        </div>
-
-                        <button type="submit" class="btn btn-danger w-100">Create account</button>
-                    </form>
-
-                    <p class="text-center mt-3 mb-0">
-                        Already have an account? <a th:href="@{/login}">Log in</a>
-                    </p>
+                        <div class="invalid-feedback"
+                             th:if="${#fields.hasErrors('licenseNumber')}"
+                             th:errors="*{licenseNumber}"></div>
+                    </div>
                 </div>
-            </div>
-        </div>
-    </div>
+
+                <h2 class="section-title">Blood units available now</h2>
+
+                <p class="section-help">
+                    Enter the units you currently hold for each blood type.
+                    Use 0 if none. You can update these later from your dashboard.
+                </p>
+
+                <div class="stock-grid" id="stock-grid"></div>
+
+                <div class="stock-total">
+                    <span>Total units</span>
+                    <span id="stock-total">0</span>
+                </div>
+
+                <p class="org-note">
+                    An admin checks your license before your account can post
+                    requests or appear in search.
+                </p>
+            </fieldset>
+
+            <button type="submit" class="btn-submit">
+                Create account
+            </button>
+
+            <p class="login-link">
+                Already registered?
+                <a th:href="@{/login}">Log in</a>
+            </p>
+
+        </form>
+    </main>
 </div>
 
+<script>
+    const TYPES = [
+        ['A_POS', 'A+'],
+        ['A_NEG', 'A-'],
+        ['B_POS', 'B+'],
+        ['B_NEG', 'B-'],
+        ['AB_POS', 'AB+'],
+        ['AB_NEG', 'AB-'],
+        ['O_POS', 'O+'],
+        ['O_NEG', 'O-']
+    ];
+
+    const COPY = {
+        INDIVIDUAL: {
+            name: 'Full name',
+            phone: 'Phone number',
+            hint: 'Donate blood, or find donors near you when someone needs it.'
+        },
+        HOSPITAL: {
+            name: 'Hospital name',
+            phone: 'Contact phone',
+            hint: 'Post urgent requests and keep your blood stock up to date.'
+        },
+        BLOOD_BANK: {
+            name: 'Blood bank name',
+            phone: 'Contact phone',
+            hint: 'List your inventory so hospitals and donors can find you.'
+        }
+    };
+
+    const grid = document.getElementById('stock-grid');
+
+    // Create inventory inputs with names matching RegisterRequest.inventory.
+    TYPES.forEach(function (type) {
+        const row = document.createElement('label');
+        row.className = 'stock-item';
+
+        const visibleGroup = document.createElement('span');
+        visibleGroup.className = 'type';
+        visibleGroup.textContent = type[1];
+
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '0';
+        input.max = '9999';
+        input.step = '1';
+        input.value = '0';
+        input.required = true;
+        input.inputMode = 'numeric';
+        input.name = 'inventory[' + type[0] + ']';
+        input.setAttribute('aria-label', 'Units of ' + type[1]);
+
+        row.appendChild(visibleGroup);
+        row.appendChild(input);
+        grid.appendChild(row);
+    });
+
+    function updateTotal() {
+        let sum = 0;
+
+        grid.querySelectorAll('input').forEach(function (input) {
+            const value = Number(input.value);
+            if (Number.isInteger(value) && value >= 0) {
+                sum += value;
+            }
+        });
+
+        document.getElementById('stock-total').textContent = sum;
+    }
+
+    grid.addEventListener('input', updateTotal);
+
+    function applyRole(role) {
+        document.querySelectorAll('fieldset[data-for]').forEach(function (fieldset) {
+            const roles = fieldset.dataset.for.split(' ');
+            const show = roles.includes(role);
+
+            fieldset.hidden = !show;
+            fieldset.disabled = !show;
+        });
+
+        document.getElementById('name-label').textContent = COPY[role].name;
+        document.getElementById('phone-label').textContent = COPY[role].phone;
+        document.getElementById('role-hint').textContent = COPY[role].hint;
+    }
+
+    document.querySelectorAll('input[name="role"]').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            applyRole(radio.value);
+        });
+    });
+
+    // Preserve the selected role after server-side validation.
+    const selectedRole = document.querySelector('input[name="role"]:checked');
+    applyRole(selectedRole ? selectedRole.value : 'INDIVIDUAL');
+
+    // Support direct links such as /register?role=HOSPITAL.
+    // A server-restored role takes priority over the query string.
+    const serverRole = document.querySelector('input[name="role"]:checked')?.value;
+    const queryRole = (new URLSearchParams(window.location.search).get('role') || '')
+        .toUpperCase();
+
+    if (serverRole === 'INDIVIDUAL' && COPY[queryRole]) {
+        document.querySelector('input[name="role"][value="' + queryRole + '"]').checked = true;
+        applyRole(queryRole);
+    }
+
+    // Mark required field labels with an asterisk.
+    document.querySelectorAll('[required]').forEach(function (element) {
+        const label = element.id
+            ? document.querySelector('label[for="' + element.id + '"]')
+            : null;
+
+        if (label) {
+            label.classList.add('req');
+        }
+    });
+
+    // Allow digits only in the phone field.
+    document.getElementById('phone').addEventListener('input', function () {
+        this.value = this.value.replace(/\D/g, '').slice(0, 10);
+    });
+
+    // Show or hide the password.
+    const password = document.getElementById('password');
+    const togglePassword = document.getElementById('toggle-pw');
+
+    togglePassword.addEventListener('click', function () {
+        const showPassword = password.type === 'password';
+
+        password.type = showPassword ? 'text' : 'password';
+        togglePassword.textContent = showPassword ? 'Hide' : 'Show';
+        togglePassword.setAttribute(
+            'aria-label',
+            showPassword ? 'Hide password' : 'Show password'
+        );
+    });
+
+    updateTotal();
+</script>
 </body>
 </html>

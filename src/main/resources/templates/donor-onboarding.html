@@ -1,0 +1,442 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Donor Onboarding | LifeLink</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px 16px;
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            color: #202936;
+        }
+
+        .container {
+            max-width: 760px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            color: #b91c1c;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        .card {
+            background: white;
+            border-radius: 14px;
+            padding: 26px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+        }
+
+        h2 {
+            font-size: 20px;
+            margin-top: 0;
+            margin-bottom: 18px;
+        }
+
+        .field {
+            margin-bottom: 20px;
+        }
+
+        label, .question {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 9px;
+        }
+
+        input[type="number"],
+        input[type="date"],
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        .radio-option {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin: 5px 18px 5px 0;
+            font-weight: normal;
+        }
+
+        .radio-option input {
+            width: auto;
+        }
+
+        .help {
+            display: block;
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.5;
+            margin-top: 7px;
+        }
+
+        .notice {
+            padding: 13px;
+            border-radius: 8px;
+            background: #fff7ed;
+            color: #9a3412;
+            line-height: 1.5;
+            margin-bottom: 18px;
+        }
+
+        .success {
+            padding: 13px;
+            border-radius: 8px;
+            background: #dcfce7;
+            color: #166534;
+            margin-bottom: 18px;
+        }
+
+        .error {
+            padding: 13px;
+            border-radius: 8px;
+            background: #fee2e2;
+            color: #991b1b;
+            margin-bottom: 18px;
+        }
+
+        .submit-button {
+            width: 100%;
+            padding: 15px;
+            background: #b91c1c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .submit-button:hover {
+            background: #991b1b;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .footer {
+            text-align: center;
+            font-size: 13px;
+            color: #64748b;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>LifeLink Donor Onboarding</h1>
+        <p>
+            Complete your donor profile and upload the required report.
+            Your information will be reviewed before eligibility is confirmed.
+        </p>
+    </div>
+
+    <div th:if="${successMessage}" class="success"
+         th:text="${successMessage}"></div>
+
+    <div th:if="${errorMessage}" class="error"
+         th:text="${errorMessage}"></div>
+
+    <form th:action="@{/donor/onboarding/submit}"
+          method="post"
+          enctype="multipart/form-data">
+
+        <input type="hidden"
+               th:name="${_csrf.parameterName}"
+               th:value="${_csrf.token}">
+
+        <section class="card">
+            <h2>1. Donation History</h2>
+
+            <div class="field">
+                <span class="question">
+                    Is this your first time donating blood?
+                </span>
+
+                <label class="radio-option">
+                    <input type="radio"
+                           name="firstTimeDonor"
+                           value="true"
+                           required
+                           onchange="toggleDonationFields()">
+                    Yes, first time
+                </label>
+
+                <label class="radio-option">
+                    <input type="radio"
+                           name="firstTimeDonor"
+                           value="false"
+                           required
+                           onchange="toggleDonationFields()">
+                    No, I have donated before
+                </label>
+            </div>
+
+            <div id="firstTimeFields" class="hidden">
+                <p class="help">
+                    First-time donors should enter zero past donations.
+                    Supporting past-donation proof is not required.
+                </p>
+            </div>
+
+            <div id="returningFields" class="hidden">
+                <div class="field">
+                    <label for="pastDonationCount">
+                        Number of previous donations
+                    </label>
+                    <input type="number"
+                           id="pastDonationCount"
+                           name="pastDonationCount"
+                           min="1"
+                           max="1000">
+                </div>
+
+                <div class="field">
+                    <label for="donationProof">
+                        Upload previous donation proof (PDF, JPG or PNG)
+                    </label>
+                    <input type="file"
+                           id="donationProof"
+                           name="donationProof"
+                           accept=".pdf,.png,.jpg,.jpeg">
+                    <span class="help">
+                        The proof can be reviewed by an administrator.
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>2. Blood Test Report</h2>
+
+            <div class="notice">
+                Required for every donor. Upload a report dated within
+                the last 14 days. Submitting a report does not itself
+                confirm medical eligibility.
+            </div>
+
+            <div class="field">
+                <label for="bloodTestDate">Date of blood test *</label>
+                <input type="date"
+                       id="bloodTestDate"
+                       name="bloodTestDate"
+                       th:min="${earliestBloodTestDate}"
+                       th:max="${today}"
+                       required>
+            </div>
+
+            <div class="field">
+                <label for="bloodTestReport">
+                    Upload blood test report *
+                </label>
+                <input type="file"
+                       id="bloodTestReport"
+                       name="bloodTestReport"
+                       accept=".pdf,.png,.jpg,.jpeg"
+                       required>
+                <span class="help">
+                    PDF, JPG or PNG; maximum 10 MB.
+                </span>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>3. Health Screening</h2>
+
+            <p class="help">
+                Answer every question honestly. These responses are
+                recorded for review and do not replace professional
+                medical screening.
+            </p>
+
+            <div class="field">
+                <span class="question">Do you have any tattoos?</span>
+                <label class="radio-option">
+                    <input type="radio" name="hasTattoos"
+                           value="true" required> Yes
+                </label>
+                <label class="radio-option">
+                    <input type="radio" name="hasTattoos"
+                           value="false" required> No
+                </label>
+            </div>
+
+            <div class="field">
+                <span class="question">
+                    Have you ever been diagnosed with a sexually
+                    transmitted infection?
+                </span>
+                <label class="radio-option">
+                    <input type="radio"
+                           name="hasSexuallyTransmittedDisease"
+                           value="true" required> Yes
+                </label>
+                <label class="radio-option">
+                    <input type="radio"
+                           name="hasSexuallyTransmittedDisease"
+                           value="false" required> No
+                </label>
+            </div>
+
+            <div class="field">
+                <span class="question">
+                    Have you had a recent illness or fever?
+                </span>
+                <label class="radio-option">
+                    <input type="radio" name="hasRecentIllness"
+                           value="true" required> Yes
+                </label>
+                <label class="radio-option">
+                    <input type="radio" name="hasRecentIllness"
+                           value="false" required> No
+                </label>
+            </div>
+
+            <div class="field">
+                <span class="question">
+                    Do you take regular medication?
+                </span>
+                <label class="radio-option">
+                    <input type="radio"
+                           name="takesRegularMedication"
+                           value="true" required> Yes
+                </label>
+                <label class="radio-option">
+                    <input type="radio"
+                           name="takesRegularMedication"
+                           value="false" required> No
+                </label>
+            </div>
+
+            <div class="field">
+                <span class="question">
+                    Do you have a chronic medical condition?
+                </span>
+                <label class="radio-option">
+                    <input type="radio" name="hasChronicCondition"
+                           value="true" required> Yes
+                </label>
+                <label class="radio-option">
+                    <input type="radio" name="hasChronicCondition"
+                           value="false" required> No
+                </label>
+            </div>
+        </section>
+
+        <div class="notice">
+            Your information and uploaded documents will be stored
+            securely for authorized review. Do not upload unrelated
+            documents.
+        </div>
+
+        <button class="submit-button" type="submit">
+            Submit Donor Onboarding
+        </button>
+
+    </form>
+
+    <p class="footer">
+        LifeLink · Donor information is restricted to authorized access.
+    </p>
+</div>
+
+
+<script>
+    function toggleDonationFields() {
+        const selected = document.querySelector(
+            'input[name="firstTimeDonor"]:checked'
+        );
+
+        const firstTimeFields =
+            document.getElementById('firstTimeFields');
+
+        const returningFields =
+            document.getElementById('returningFields');
+
+        const donationCount =
+            document.getElementById('pastDonationCount');
+
+        const donationProof =
+            document.getElementById('donationProof');
+
+        // No donor type selected yet
+        if (!selected) {
+            firstTimeFields.classList.add('hidden');
+            returningFields.classList.add('hidden');
+
+            donationCount.required = false;
+            donationCount.disabled = true;
+
+            donationProof.required = false;
+            donationProof.disabled = true;
+
+            return;
+        }
+
+        const isFirstTime = selected.value === 'true';
+
+        // Show the appropriate section
+        firstTimeFields.classList.toggle('hidden', !isFirstTime);
+        returningFields.classList.toggle('hidden', isFirstTime);
+
+        // Disable fields that are not applicable
+        donationCount.required = !isFirstTime;
+        donationCount.disabled = isFirstTime;
+
+        donationProof.required = !isFirstTime;
+        donationProof.disabled = isFirstTime;
+
+        if (isFirstTime) {
+            // First-time donors have zero previous donations
+            donationCount.value = '0';
+            donationProof.value = '';
+        } else {
+            // Returning donors must enter their donation count
+            if (donationCount.value === '0') {
+                donationCount.value = '';
+            }
+        }
+    }
+
+    // Set the correct initial state when the page loads
+    document.addEventListener(
+        'DOMContentLoaded',
+        toggleDonationFields
+    );
+
+    document.querySelectorAll('input[name="firstTimeDonor"]')
+        .forEach(function (radio) {
+            radio.addEventListener('change', toggleDonationFields);
+        });
+
+</script>
+
+</body>
+</html>

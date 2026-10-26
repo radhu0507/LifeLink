@@ -25,10 +25,12 @@ public class Donation {
     @Column(nullable = false)
     private String location;
 
+    @Column(name = "receipt_file_path")
+    private String receiptFilePath;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private DonationStatus status = DonationStatus.PENDING;
-
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -97,5 +99,12 @@ public class Donation {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+    public String getReceiptFilePath() {
+        return receiptFilePath;
+    }
+
+    public void setReceiptFilePath(String receiptFilePath) {
+        this.receiptFilePath = receiptFilePath;
     }
 }
