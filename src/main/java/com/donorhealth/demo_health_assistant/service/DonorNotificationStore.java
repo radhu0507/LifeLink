@@ -103,14 +103,6 @@ public class DonorNotificationStore {
             return List.of();
         }
 
-        // Idempotency guard: an approval transition may only dispatch once.
-        if (notificationRepository.existsByBloodRequestId(bloodRequestId)) {
-            log.info(
-                    "Skipping donor dispatch: request {} already has notifications.",
-                    bloodRequestId);
-            return List.of();
-        }
-
         Set<String> compatibleGroups =
                 compatibleDonorGroupsFor(request.getBloodGroup());
 
@@ -122,17 +114,23 @@ public class DonorNotificationStore {
         }
 
         String city = normalize(request.getCity());
-
-        List<User> candidates = userRepository.findMatchingDonors(
-                DONOR_ROLE,
-                compatibleGroups,
-                city);
-
         LocalDateTime now = LocalDateTime.now(clock);
+
+    if (notificationRepository.existsByBloodRequestId(bloodRequestId)) {
+        return prepareFailedRetries(
+            request, bloodRequestId, compatibleGroups, city, now);
+    }
+
+    List<User> candidates = userRepository.findMatchingDonors(
+        DONOR_ROLE,
+        compatibleGroups,
+        city);
+
         List<Candidate> eligible = new ArrayList<>();
 
         for (User candidate : candidates) {
-            if (!isEligibleForNotification(candidate, bloodRequestId)) {
+        if (!isEligibleForNotification(
+            candidate, bloodRequestId, false)) {
                 continue;
             }
 
@@ -229,6 +227,12 @@ public class DonorNotificationStore {
         return committed;
     }
 
+    @Transactional(readOnly = true)
+    public List<Long> findRequestsWithFailedNotifications() {
+        return notificationRepository.findDistinctBloodRequestIdsByDeliveryStatus(
+                DeliveryStatus.FAILED);
+    }
+
     @Transactional
     public void markSent(Long notificationId, int attempts) {
         notificationRepository.markDeliverySent(
@@ -261,14 +265,14 @@ public class DonorNotificationStore {
 
     private boolean isEligibleForNotification(
             User donor,
-            Long bloodRequestId) {
+            Long bloodRequestId,
+            boolean existingNotification) {
 
         if (donor == null || donor.getId() == null) {
             return false;
         }
 
-        // Only verified ("active") donor accounts receive alerts.
-        if (!donor.isVerified()) {
+        if (!donor.isEmailVerified()) {
             return false;
         }
 
@@ -281,24 +285,111 @@ public class DonorNotificationStore {
             return false;
         }
 
-        // Availability: a donor whose onboarding review marked them DEFERRED
-        // is not available. Donors without a profile keep the existing
-        // matching behaviour and remain eligible.
         DonorProfile profile = donorProfileRepository
                 .findByUserId(donor.getId())
                 .orElse(null);
 
-        if (profile != null
-                && profile.getEligibilityStatus() == EligibilityStatus.DEFERRED) {
+        if (profile == null
+            || !profile.isOnboardingCompleted()
+            || profile.getEligibilityStatus() != EligibilityStatus.ELIGIBLE) {
             return false;
         }
 
         // Extra safety against a race with another dispatch.
-        return !notificationRepository
+        return existingNotification || !notificationRepository
                 .existsByBloodRequestIdAndDonorId(
                         bloodRequestId,
                         donor.getId());
     }
+
+        private List<DonorAlertEmail> prepareFailedRetries(
+            BloodRequest request,
+            Long bloodRequestId,
+            Set<String> compatibleGroups,
+            String city,
+            LocalDateTime now) {
+
+        List<DonorEmailNotification> failed =
+            notificationRepository.findByBloodRequestIdAndDeliveryStatus(
+                bloodRequestId,
+                DeliveryStatus.FAILED);
+
+        if (failed.isEmpty()) {
+            log.info(
+                "Skipping donor dispatch: request {} already has notifications.",
+                bloodRequestId);
+            return List.of();
+        }
+
+        List<DonorEmailNotification> retryable = new ArrayList<>();
+        List<DonorAlertEmail> alerts = new ArrayList<>();
+
+        for (DonorEmailNotification notification : failed) {
+            User donor = notification.getDonor();
+
+            if (donor == null
+                || !compatibleGroups.contains(donor.getBloodGroup())
+                || !matchesCity(donor.getLocation(), city)
+                || !isEligibleForNotification(
+                donor, bloodRequestId, true)) {
+            continue;
+            }
+
+            String rawToken = generateUniqueToken();
+            LocalDateTime expiresAt = now.plusHours(expiryHours);
+
+            notification.setTokenHash(tokenService.hash(rawToken));
+            notification.setResponseStatus(ResponseStatus.PENDING);
+            notification.setDeliveryStatus(DeliveryStatus.PENDING);
+            notification.setLastDeliveryError(null);
+            notification.setSentAt(null);
+            notification.setExpiresAt(expiresAt);
+            retryable.add(notification);
+
+            alerts.add(createAlert(request, donor, notification.getId(),
+                rawToken, expiresAt));
+        }
+
+        if (retryable.isEmpty()) {
+            return List.of();
+        }
+
+        notificationRepository.saveAll(retryable);
+        log.info(
+            "Prepared {} failed donor notification retry/retries for request {}.",
+            retryable.size(),
+            bloodRequestId);
+        return alerts;
+        }
+
+        private DonorAlertEmail createAlert(
+            BloodRequest request,
+            User donor,
+            Long notificationId,
+            String rawToken,
+            LocalDateTime expiresAt) {
+
+        return new DonorAlertEmail(
+            notificationId,
+            donor.getEmail(),
+            donor.getName(),
+            request.getPatientName(),
+            request.getBloodGroup(),
+            request.getUnitsNeeded(),
+            request.getHospitalName(),
+            request.getCity(),
+            urgencyFor(request.getUnitsNeeded()),
+            requestReference(request.getId()),
+            rawToken,
+            expiresAt);
+        }
+
+        private boolean matchesCity(String donorLocation, String city) {
+        return city == null
+            || (donorLocation != null
+            && donorLocation.toLowerCase(java.util.Locale.ROOT)
+            .contains(city.toLowerCase(java.util.Locale.ROOT)));
+        }
 
     private String generateUniqueToken() {
         for (int attempt = 0; attempt < 5; attempt++) {

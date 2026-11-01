@@ -4,6 +4,7 @@ package com.donorhealth.demo_health_assistant.controller;
 import com.donorhealth.demo_health_assistant.model.DonorProfile;
 import com.donorhealth.demo_health_assistant.repository.DonorProfileRepository;
 import com.donorhealth.demo_health_assistant.security.UserPrincipal;
+import com.donorhealth.demo_health_assistant.service.DonorOnboardingService;
 
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -16,8 +17,10 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -29,14 +32,17 @@ import java.util.List;
 public class DonorOnboardingAdminController {
 
     private final DonorProfileRepository donorProfileRepository;
+    private final DonorOnboardingService onboardingService;
     private final Path uploadDirectory;
 
     public DonorOnboardingAdminController(
             DonorProfileRepository donorProfileRepository,
+            DonorOnboardingService onboardingService,
             @org.springframework.beans.factory.annotation.Value(
                     "${app.upload.dir:./private-uploads}") String uploadDir) {
 
         this.donorProfileRepository = donorProfileRepository;
+        this.onboardingService = onboardingService;
         this.uploadDirectory = Paths.get(uploadDir)
                 .toAbsolutePath()
                 .normalize();
@@ -56,6 +62,44 @@ public class DonorOnboardingAdminController {
 
         return "admin-donor-onboarding";
     }
+
+        @PostMapping("/{profileId}/approve")
+        public String approveOnboarding(
+                        Authentication authentication,
+                        @PathVariable Long profileId,
+                        RedirectAttributes redirectAttributes) {
+
+                requireAdmin(authentication);
+
+                try {
+                        onboardingService.approveOnboarding(profileId);
+                        redirectAttributes.addFlashAttribute(
+                                        "successMessage", "Donor onboarding approved.");
+                } catch (IllegalArgumentException | IllegalStateException e) {
+                        redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+                }
+
+                return "redirect:/admin/donor-onboarding";
+        }
+
+        @PostMapping("/{profileId}/reject")
+        public String rejectOnboarding(
+                        Authentication authentication,
+                        @PathVariable Long profileId,
+                        RedirectAttributes redirectAttributes) {
+
+                requireAdmin(authentication);
+
+                try {
+                        onboardingService.rejectOnboarding(profileId);
+                        redirectAttributes.addFlashAttribute(
+                                        "successMessage", "Donor onboarding deferred.");
+                } catch (IllegalArgumentException | IllegalStateException e) {
+                        redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+                }
+
+                return "redirect:/admin/donor-onboarding";
+        }
 
     @GetMapping("/{profileId}/blood-test-report")
     public ResponseEntity<Resource> viewBloodTestReport(

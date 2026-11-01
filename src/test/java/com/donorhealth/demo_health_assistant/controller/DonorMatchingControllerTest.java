@@ -1,10 +1,9 @@
 package com.donorhealth.demo_health_assistant.controller;
 
 import com.donorhealth.demo_health_assistant.dto.DonorMatch;
-import com.donorhealth.demo_health_assistant.dto.DonorSearchRequest;
 import com.donorhealth.demo_health_assistant.model.User;
 import com.donorhealth.demo_health_assistant.security.UserPrincipal;
-import com.donorhealth.demo_health_assistant.service.DonorMatchingService;
+import com.donorhealth.demo_health_assistant.service.BloodRequestService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -30,7 +29,7 @@ class DonorMatchingControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
-    private DonorMatchingService donorMatchingService;
+        private BloodRequestService bloodRequestService;
 
     private User testUser() {
         User user = new User();
@@ -66,19 +65,18 @@ class DonorMatchingControllerTest {
                         .with(SecurityMockMvcRequestPostProcessors.authentication(principalAuthentication())))
                 .andExpect(status().isOk())
                 .andExpect(view().name("matching"))
-                .andExpect(model().attributeExists("searchRequest"))
+                .andExpect(model().attributeExists("approvedRequests"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Find Donors")));
     }
 
     @Test
     void matchingResultsRenderForAuthenticatedUser() throws Exception {
-        when(donorMatchingService.findEligibleDonors(any(DonorSearchRequest.class)))
+        when(bloodRequestService.getMatchesForApprovedRequest(1L))
                 .thenReturn(sampleMatches());
 
         mockMvc.perform(get("/matching/results")
                         .with(SecurityMockMvcRequestPostProcessors.authentication(principalAuthentication()))
-                        .param("bloodGroup", "A+")
-                        .param("location", "Chennai"))
+                        .param("requestId", "1"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("matching"))
                 .andExpect(model().attributeExists("matches"))
@@ -89,27 +87,25 @@ class DonorMatchingControllerTest {
 
     @Test
     void matchingResultsDisplayReliabilityScore() throws Exception {
-        when(donorMatchingService.findEligibleDonors(any(DonorSearchRequest.class)))
+        when(bloodRequestService.getMatchesForApprovedRequest(1L))
                 .thenReturn(sampleMatches());
 
         mockMvc.perform(get("/matching/results")
                         .with(SecurityMockMvcRequestPostProcessors.authentication(principalAuthentication()))
-                        .param("bloodGroup", "A+")
-                        .param("location", "Chennai"))
+                        .param("requestId", "1"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("80/100")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("No donation history")));
     }
 
     @Test
     void zeroReliabilityDisplaysUnratedLabelNotZero() throws Exception {
-        when(donorMatchingService.findEligibleDonors(any(DonorSearchRequest.class)))
+        when(bloodRequestService.getMatchesForApprovedRequest(1L))
                 .thenReturn(List.of(
                         new DonorMatch(11L, "Bob", "A-", "Chennai", 0L, null, 0)));
 
         mockMvc.perform(get("/matching/results")
                         .with(SecurityMockMvcRequestPostProcessors.authentication(principalAuthentication()))
-                        .param("bloodGroup", "A+")
-                        .param("location", "Chennai"))
+                        .param("requestId", "1"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("No donation history")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(
@@ -118,13 +114,12 @@ class DonorMatchingControllerTest {
 
     @Test
     void matchingResultsDoNotExposeSensitiveData() throws Exception {
-        when(donorMatchingService.findEligibleDonors(any(DonorSearchRequest.class)))
+        when(bloodRequestService.getMatchesForApprovedRequest(1L))
                 .thenReturn(sampleMatches());
 
         mockMvc.perform(get("/matching/results")
                         .with(SecurityMockMvcRequestPostProcessors.authentication(principalAuthentication()))
-                        .param("bloodGroup", "A+")
-                        .param("location", "Chennai"))
+                        .param("requestId", "1"))
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         org.hamcrest.Matchers.containsString("9876543210"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(
@@ -137,37 +132,38 @@ class DonorMatchingControllerTest {
 
     @Test
     void matchingResultsNoMatchesShowsEmptyMessage() throws Exception {
-        when(donorMatchingService.findEligibleDonors(any(DonorSearchRequest.class)))
+        when(bloodRequestService.getMatchesForApprovedRequest(1L))
                 .thenReturn(List.of());
 
         mockMvc.perform(get("/matching/results")
                         .with(SecurityMockMvcRequestPostProcessors.authentication(principalAuthentication()))
-                        .param("bloodGroup", "A+")
-                        .param("location", "Chennai"))
+                        .param("requestId", "1"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("No eligible donors found")));
     }
 
     @Test
-    void missingBloodGroup_showsValidationError() throws Exception {
+    void missingApprovedRequest_showsValidationError() throws Exception {
         mockMvc.perform(get("/matching/results")
                         .with(SecurityMockMvcRequestPostProcessors.authentication(principalAuthentication()))
-                        .param("bloodGroup", "")
-                        .param("location", "Chennai"))
+                        )
                 .andExpect(status().isOk())
                 .andExpect(view().name("matching"))
-                .andExpect(model().attributeHasErrors("searchRequest"));
+                .andExpect(model().attributeExists("errorMessage"));
     }
 
     @Test
-    void invalidBloodGroup_showsValidationError() throws Exception {
+    void unapprovedRequestCannotReturnMatches() throws Exception {
+        when(bloodRequestService.getMatchesForApprovedRequest(1L))
+                .thenThrow(new IllegalStateException(
+                        "Matches are available only for approved requests."));
+
         mockMvc.perform(get("/matching/results")
                         .with(SecurityMockMvcRequestPostProcessors.authentication(principalAuthentication()))
-                        .param("bloodGroup", "Z+")
-                        .param("location", "Chennai"))
+                        .param("requestId", "1"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("matching"))
-                .andExpect(model().attributeHasErrors("searchRequest"));
+                .andExpect(model().attributeExists("errorMessage"));
     }
 
     @Test
@@ -181,7 +177,7 @@ class DonorMatchingControllerTest {
     void unauthenticatedMatchingResultsRedirectToLogin() throws Exception {
         mockMvc.perform(get("/matching/results")
                         .param("bloodGroup", "A+")
-                        .param("location", "Chennai"))
+                        .param("requestId", "1"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login"));
     }
