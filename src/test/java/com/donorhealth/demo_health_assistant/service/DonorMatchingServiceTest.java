@@ -4,7 +4,10 @@ import com.donorhealth.demo_health_assistant.dto.DonorMatch;
 import com.donorhealth.demo_health_assistant.dto.DonorSearchRequest;
 import com.donorhealth.demo_health_assistant.model.Donation;
 import com.donorhealth.demo_health_assistant.model.DonationStatus;
+import com.donorhealth.demo_health_assistant.model.DonorProfile;
+import com.donorhealth.demo_health_assistant.model.EligibilityStatus;
 import com.donorhealth.demo_health_assistant.model.User;
+import com.donorhealth.demo_health_assistant.repository.DonorProfileRepository;
 import com.donorhealth.demo_health_assistant.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,6 +25,7 @@ import static org.mockito.Mockito.*;
 class DonorMatchingServiceTest {
 
     private UserRepository userRepository;
+    private DonorProfileRepository donorProfileRepository;
     private DonationService donationService;
     private EligibilityService eligibilityService;
     private ReliabilityScoreService reliabilityScoreService;
@@ -30,10 +34,18 @@ class DonorMatchingServiceTest {
     @BeforeEach
     void setUp() {
         userRepository = mock(UserRepository.class);
+        donorProfileRepository = mock(DonorProfileRepository.class);
         donationService = mock(DonationService.class);
         eligibilityService = mock(EligibilityService.class);
         reliabilityScoreService = mock(ReliabilityScoreService.class);
-        matchingService = new DonorMatchingService(userRepository, donationService, eligibilityService, reliabilityScoreService);
+        matchingService = new DonorMatchingService(
+            userRepository,
+            donorProfileRepository,
+            donationService,
+            eligibilityService,
+            reliabilityScoreService);
+        when(donorProfileRepository.findByUserId(anyLong()))
+            .thenAnswer(invocation -> Optional.of(approvedProfile()));
     }
 
     private User donor(Long id, String name, String bloodGroup, String location) {
@@ -44,7 +56,15 @@ class DonorMatchingServiceTest {
         user.setLocation(location);
         user.setRole("INDIVIDUAL");
         user.setVerified(true);
+        user.setEmailVerified(true);
         return user;
+    }
+
+    private DonorProfile approvedProfile() {
+        DonorProfile profile = new DonorProfile();
+        profile.setOnboardingCompleted(true);
+        profile.setEligibilityStatus(EligibilityStatus.ELIGIBLE);
+        return profile;
     }
 
     private DonorSearchRequest request(String bloodGroup, String location) {
@@ -153,6 +173,40 @@ class DonorMatchingServiceTest {
         verify(eligibilityService).isEligibleToDonate(2L);
         verify(eligibilityService, never()).isEligibleToDonate(0L);
     }
+
+        @Test
+        void pendingDonor_isExcludedBeforeMedicalEligibilityCheck() {
+        User donor = donor(1L, "Pending", "A+", "Chennai");
+        when(userRepository.findByRoleAndBloodGroupIn(
+            "INDIVIDUAL", Set.of("O-", "O+", "A-", "A+")))
+            .thenReturn(List.of(donor));
+        DonorProfile profile = approvedProfile();
+        profile.setEligibilityStatus(EligibilityStatus.PENDING_REVIEW);
+        when(donorProfileRepository.findByUserId(1L))
+            .thenReturn(Optional.of(profile));
+
+        assertTrue(matchingService.findEligibleDonors(
+            request("A+", null)).isEmpty());
+        verify(eligibilityService, never()).isEligibleToDonate(1L);
+        }
+
+        @Test
+        void incompleteOrMissingProfile_isExcluded() {
+        User incomplete = donor(1L, "Incomplete", "A+", "Chennai");
+        User missing = donor(2L, "Missing", "O+", "Chennai");
+        when(userRepository.findByRoleAndBloodGroupIn(
+            "INDIVIDUAL", Set.of("O-", "O+", "A-", "A+")))
+            .thenReturn(List.of(incomplete, missing));
+        DonorProfile profile = approvedProfile();
+        profile.setOnboardingCompleted(false);
+        when(donorProfileRepository.findByUserId(1L))
+            .thenReturn(Optional.of(profile));
+        when(donorProfileRepository.findByUserId(2L))
+            .thenReturn(Optional.empty());
+
+        assertTrue(matchingService.findEligibleDonors(
+            request("A+", null)).isEmpty());
+        }
 
     @Test
     void allDonorsIneligible_returnsEmptyList() {

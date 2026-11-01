@@ -89,7 +89,7 @@ public class DonorOnboardingController {
                             + "Your blood test report and donation proof will be reviewed "
                             + "during donor eligibility checking.");
 
-            return "redirect:/";
+            return "redirect:/donor/onboarding";
 
         } catch (IllegalArgumentException e) {
             model.addAttribute("errorMessage", e.getMessage());

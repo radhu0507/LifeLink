@@ -158,6 +158,41 @@ public class DonorOnboardingService {
         return donorProfileRepository.save(profile);
     }
 
+        @Transactional
+        public DonorProfile approveOnboarding(Long profileId) {
+                DonorProfile profile = findProfileForReview(profileId);
+                requireReviewable(profile);
+                profile.setEligibilityStatus(EligibilityStatus.ELIGIBLE);
+                return donorProfileRepository.save(profile);
+        }
+
+        @Transactional
+        public DonorProfile rejectOnboarding(Long profileId) {
+                DonorProfile profile = findProfileForReview(profileId);
+                requireReviewable(profile);
+                profile.setEligibilityStatus(EligibilityStatus.DEFERRED);
+                return donorProfileRepository.save(profile);
+        }
+
+        private DonorProfile findProfileForReview(Long profileId) {
+                return donorProfileRepository.findById(profileId)
+                                .orElseThrow(() -> new IllegalArgumentException(
+                                                "Donor onboarding profile not found."));
+        }
+
+        private void requireReviewable(DonorProfile profile) {
+                if (!profile.isOnboardingCompleted()) {
+                        throw new IllegalStateException(
+                                        "Only completed donor onboarding profiles can be reviewed.");
+                }
+
+                if (profile.getEligibilityStatus()
+                                != EligibilityStatus.PENDING_REVIEW) {
+                        throw new IllegalStateException(
+                                        "Only pending donor onboarding profiles can be reviewed.");
+                }
+        }
+
     private void validateFile(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException(

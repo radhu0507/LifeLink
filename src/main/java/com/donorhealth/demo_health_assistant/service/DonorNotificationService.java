@@ -4,6 +4,7 @@ import com.donorhealth.demo_health_assistant.dto.DonorAlertEmail;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -79,6 +80,14 @@ public class DonorNotificationService {
                 alerts.size());
 
         return delivered;
+    }
+
+    @Scheduled(fixedDelayString =
+            "${app.donor-notification.retry-interval-ms:60000}")
+    public void retryFailedDonorAlerts() {
+        for (Long bloodRequestId : store.findRequestsWithFailedNotifications()) {
+            dispatchDonorAlerts(bloodRequestId);
+        }
     }
 
     private boolean deliverWithRetry(DonorAlertEmail alert) {

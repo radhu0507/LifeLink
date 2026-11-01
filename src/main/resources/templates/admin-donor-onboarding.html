@@ -104,6 +104,45 @@
             text-decoration: underline;
         }
 
+        .message {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+        }
+
+        .success-message {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .review-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .review-actions button {
+            border: 0;
+            border-radius: 4px;
+            padding: 7px 10px;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .approve-button {
+            background: #15803d;
+        }
+
+        .reject-button {
+            background: #b91c1c;
+        }
+
         .empty {
             padding: 30px;
             text-align: center;
@@ -133,6 +172,11 @@
             and supporting documents.
         </p>
     </div>
+
+        <div th:if="${successMessage}" class="message success-message"
+            role="status" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="message error-message"
+            role="alert" th:text="${errorMessage}"></div>
 
     <div class="summary">
         <strong>Total submissions:</strong>
@@ -256,6 +300,21 @@
                           th:text="${profile.eligibilityStatus}">
                         PENDING_REVIEW
                     </span>
+                    <div class="review-actions"
+                         th:if="${profile.onboardingCompleted and profile.eligibilityStatus.name() == 'PENDING_REVIEW'}">
+                        <form th:action="@{/admin/donor-onboarding/{id}/approve(id=${profile.id})}"
+                              method="post">
+                            <input type="hidden" th:name="${_csrf.parameterName}"
+                                   th:value="${_csrf.token}">
+                            <button type="submit" class="approve-button">Approve</button>
+                        </form>
+                        <form th:action="@{/admin/donor-onboarding/{id}/reject(id=${profile.id})}"
+                              method="post">
+                            <input type="hidden" th:name="${_csrf.parameterName}"
+                                   th:value="${_csrf.token}">
+                            <button type="submit" class="reject-button">Reject</button>
+                        </form>
+                    </div>
                 </td>
 
                 <td>

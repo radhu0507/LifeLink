@@ -1,43 +1,51 @@
 package com.donorhealth.demo_health_assistant.controller;
 
 import com.donorhealth.demo_health_assistant.dto.DonorMatch;
-import com.donorhealth.demo_health_assistant.dto.DonorSearchRequest;
 import com.donorhealth.demo_health_assistant.service.DonorMatchingService;
-import jakarta.validation.Valid;
+import com.donorhealth.demo_health_assistant.service.BloodRequestService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-
-import java.util.List;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class DonorMatchingController {
 
-    private final DonorMatchingService donorMatchingService;
+    private final BloodRequestService bloodRequestService;
 
-    public DonorMatchingController(DonorMatchingService donorMatchingService) {
-        this.donorMatchingService = donorMatchingService;
+    public DonorMatchingController(BloodRequestService bloodRequestService) {
+        this.bloodRequestService = bloodRequestService;
     }
 
     @GetMapping("/matching")
-    public String showSearchForm(@ModelAttribute("searchRequest") DonorSearchRequest searchRequest) {
+    public String showSearchForm(Model model) {
+        model.addAttribute("approvedRequests",
+                bloodRequestService.getApprovedRequests());
         return "matching";
     }
 
     @GetMapping("/matching/results")
     public String search(
-            @Valid @ModelAttribute("searchRequest") DonorSearchRequest searchRequest,
-            BindingResult bindingResult,
+            @RequestParam(required = false) Long requestId,
             Model model) {
 
-        if (bindingResult.hasErrors()) {
+        model.addAttribute("approvedRequests",
+                bloodRequestService.getApprovedRequests());
+
+        if (requestId == null) {
+            model.addAttribute("errorMessage",
+                    "Select an approved blood request to find eligible donors.");
             return "matching";
         }
 
-        List<DonorMatch> matches = donorMatchingService.findEligibleDonors(searchRequest);
-        model.addAttribute("matches", matches);
+        try {
+            model.addAttribute("matches",
+                    bloodRequestService.getMatchesForApprovedRequest(requestId));
+            model.addAttribute("requestId", requestId);
+        } catch (IllegalStateException e) {
+            model.addAttribute("errorMessage", e.getMessage());
+        }
+
         return "matching";
     }
 }

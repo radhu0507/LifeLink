@@ -5,8 +5,11 @@ import com.donorhealth.demo_health_assistant.dto.DonorMatch;
 import com.donorhealth.demo_health_assistant.dto.DonorSearchRequest;
 import com.donorhealth.demo_health_assistant.model.BloodRequest;
 import com.donorhealth.demo_health_assistant.model.Donation;
+import com.donorhealth.demo_health_assistant.model.DonorProfile;
+import com.donorhealth.demo_health_assistant.model.EligibilityStatus;
 import com.donorhealth.demo_health_assistant.model.RequestStatus;
 import com.donorhealth.demo_health_assistant.model.User;
+import com.donorhealth.demo_health_assistant.repository.DonorProfileRepository;
 import com.donorhealth.demo_health_assistant.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,17 +29,20 @@ public class DonorMatchingService {
     private static final String DONOR_ROLE = "INDIVIDUAL";
 
     private final UserRepository userRepository;
+        private final DonorProfileRepository donorProfileRepository;
     private final DonationService donationService;
     private final EligibilityService eligibilityService;
     private final ReliabilityScoreService reliabilityScoreService;
 
     public DonorMatchingService(
             UserRepository userRepository,
+            DonorProfileRepository donorProfileRepository,
             DonationService donationService,
             EligibilityService eligibilityService,
             ReliabilityScoreService reliabilityScoreService) {
 
         this.userRepository = userRepository;
+        this.donorProfileRepository = donorProfileRepository;
         this.donationService = donationService;
         this.eligibilityService = eligibilityService;
         this.reliabilityScoreService = reliabilityScoreService;
@@ -68,7 +74,7 @@ public class DonorMatchingService {
     }
 
     /**
-     * Finds verified individual donors who are eligible to donate.
+     * Finds email-verified individual donors who are eligible to donate.
      */
     @Transactional(readOnly = true)
     public List<DonorMatch> findEligibleDonors(
@@ -94,10 +100,21 @@ public class DonorMatchingService {
 
         for (User candidate : candidates) {
 
-            // Only verified donor accounts can be matched.
-            if (!candidate.isVerified()) {
+            // Only donors who have verified their email can be matched.
+            if (!candidate.isEmailVerified()) {
                 continue;
             }
+
+                        DonorProfile profile = donorProfileRepository
+                                        .findByUserId(candidate.getId())
+                                        .orElse(null);
+
+                        if (profile == null
+                                        || !profile.isOnboardingCompleted()
+                                        || profile.getEligibilityStatus()
+                                        != EligibilityStatus.ELIGIBLE) {
+                                continue;
+                        }
 
             // Preserve the existing 90-day eligibility rule.
             if (!eligibilityService.isEligibleToDonate(

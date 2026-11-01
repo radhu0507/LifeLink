@@ -19,36 +19,33 @@
             <p class="text-muted">Search for currently eligible donors with a blood group compatible with a recipient.
                 O- donors are universal; AB+ recipients can accept any group.</p>
 
+            <div class="alert alert-danger" role="alert"
+                 th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
             <div class="card shadow-sm mb-4">
                 <div class="card-body p-4">
-                    <form th:action="@{/matching/results}" method="get" th:object="${searchRequest}">
+                    <form th:action="@{/matching/results}" method="get">
                         <div class="row g-3">
-                            <div class="col-md-4">
-                                <label for="bloodGroup" class="form-label">Recipient blood group</label>
-                                <select id="bloodGroup" th:field="*{bloodGroup}" class="form-select">
-                                    <option value="">Select blood group</option>
-                                    <option value="A+">A+</option>
-                                    <option value="A-">A-</option>
-                                    <option value="B+">B+</option>
-                                    <option value="B-">B-</option>
-                                    <option value="AB+">AB+</option>
-                                    <option value="AB-">AB-</option>
-                                    <option value="O+">O+</option>
-                                    <option value="O-">O-</option>
+                            <div class="col-md-8">
+                                <label for="requestId" class="form-label">Approved blood request</label>
+                                <select id="requestId" name="requestId" class="form-select" required>
+                                    <option value="">Select an approved request</option>
+                                    <option th:each="request : ${approvedRequests}"
+                                            th:value="${request.id}"
+                                            th:selected="${requestId != null and requestId == request.id}"
+                                            th:text="|#${request.id} - ${request.patientName}, ${request.bloodGroup}, ${request.city}|">
+                                        #1 - Patient, A+, Chennai
+                                    </option>
                                 </select>
-                                <div class="text-danger" th:if="${#fields.hasErrors('bloodGroup')}"
-                                     th:errors="*{bloodGroup}"></div>
-                            </div>
-                            <div class="col-md-4">
-                                <label for="location" class="form-label">Location (optional)</label>
-                                <input type="text" id="location" th:field="*{location}" class="form-control"
-                                       placeholder="e.g. Chennai">
                             </div>
                             <div class="col-md-4 d-flex align-items-end">
                                 <button type="submit" class="btn btn-primary">Find donors</button>
                             </div>
                         </div>
                     </form>
+                    <p class="text-muted mt-3 mb-0" th:if="${#lists.isEmpty(approvedRequests)}">
+                        There are no approved blood requests to match yet.
+                    </p>
                 </div>
             </div>
 

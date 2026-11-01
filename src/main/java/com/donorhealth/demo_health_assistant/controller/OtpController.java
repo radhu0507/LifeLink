@@ -9,6 +9,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.util.UriComponentsBuilder;
 
 @Controller
 public class OtpController {
@@ -56,6 +57,13 @@ public class OtpController {
         if (user != null && !user.isEmailVerified()) {
             otpService.generateAndSendOtp(user);
         }
-        return "redirect:/verify-otp?email=" + email + "&resent";
+        String redirectUrl = UriComponentsBuilder
+            .fromPath("/verify-otp")
+            .queryParam("email", email)
+            .queryParam("resent")
+            .build()
+            .encode()
+            .toUriString();
+        return "redirect:" + redirectUrl;
     }
 }

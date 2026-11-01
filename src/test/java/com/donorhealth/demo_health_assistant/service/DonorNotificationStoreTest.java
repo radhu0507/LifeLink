@@ -2,10 +2,12 @@ package com.donorhealth.demo_health_assistant.service;
 
 import com.donorhealth.demo_health_assistant.dto.DonorAlertEmail;
 import com.donorhealth.demo_health_assistant.model.BloodRequest;
+import com.donorhealth.demo_health_assistant.model.DeliveryStatus;
 import com.donorhealth.demo_health_assistant.model.DonorEmailNotification;
 import com.donorhealth.demo_health_assistant.model.DonorProfile;
 import com.donorhealth.demo_health_assistant.model.EligibilityStatus;
 import com.donorhealth.demo_health_assistant.model.RequestStatus;
+import com.donorhealth.demo_health_assistant.model.ResponseStatus;
 import com.donorhealth.demo_health_assistant.model.User;
 import com.donorhealth.demo_health_assistant.repository.BloodRequestRepository;
 import com.donorhealth.demo_health_assistant.repository.DonorEmailNotificationRepository;
@@ -72,7 +74,7 @@ class DonorNotificationStoreTest {
                 .thenReturn(false);
         when(notificationRepository.countByDonorId(anyLong())).thenReturn(0L);
         when(donorProfileRepository.findByUserId(anyLong()))
-                .thenReturn(Optional.empty());
+                .thenAnswer(invocation -> Optional.of(approvedProfile()));
         when(eligibilityService.isEligibleToDonate(anyLong())).thenReturn(true);
 
         when(notificationRepository.saveAll(anyList()))
@@ -81,7 +83,9 @@ class DonorNotificationStoreTest {
                             new ArrayList<>(invocation.getArgument(0));
                     long id = 100L;
                     for (DonorEmailNotification entity : entities) {
-                        entity.setId(id++);
+                                                if (entity.getId() == null) {
+                                                        entity.setId(id++);
+                                                }
                     }
                     return entities;
                 });
@@ -113,8 +117,16 @@ class DonorNotificationStoreTest {
         donor.setBloodGroup("O+");
         donor.setLocation("Chennai");
         donor.setVerified(true);
+                donor.setEmailVerified(true);
         return donor;
     }
+
+        private DonorProfile approvedProfile() {
+                DonorProfile profile = new DonorProfile();
+                profile.setOnboardingCompleted(true);
+                profile.setEligibilityStatus(EligibilityStatus.ELIGIBLE);
+                return profile;
+        }
 
     private void matchingDonors(BloodRequest request, List<User> donors) {
         when(bloodRequestRepository.findById(1L))
@@ -167,7 +179,7 @@ class DonorNotificationStoreTest {
     void prepareBatch_excludesUnverifiedAndMedicallyIneligibleDonors() {
         BloodRequest request = request(1);
         User unverified = donor(1L, "Unverified", "unverified@example.com");
-        unverified.setVerified(false);
+        unverified.setEmailVerified(false);
         User ineligible = donor(2L, "Ineligible", "ineligible@example.com");
         matchingDonors(request, List.of(unverified, ineligible));
 
@@ -262,6 +274,52 @@ class DonorNotificationStoreTest {
         assertTrue(store.prepareBatch(1L).isEmpty());
 
         verifyNoInteractions(userRepository, eligibilityService);
+        verify(notificationRepository, never()).saveAll(anyList());
+    }
+
+    @Test
+    void prepareBatch_retriesFailedRowsWithoutCreatingDuplicates() {
+        BloodRequest request = request(1);
+        User donor = donor(1L, "Retry", "retry@example.com");
+        DonorEmailNotification failed = new DonorEmailNotification();
+        failed.setId(42L);
+        failed.setBloodRequest(request);
+        failed.setDonor(donor);
+        failed.setTokenHash("old-hash");
+        failed.setDeliveryStatus(DeliveryStatus.FAILED);
+        failed.setResponseStatus(ResponseStatus.PENDING);
+        matchingDonors(request, List.of(donor));
+        when(notificationRepository.existsByBloodRequestId(1L))
+                .thenReturn(true);
+        when(notificationRepository.findByBloodRequestIdAndDeliveryStatus(
+                1L, DeliveryStatus.FAILED))
+                .thenReturn(List.of(failed));
+
+        List<DonorAlertEmail> alerts = store.prepareBatch(1L);
+
+        assertEquals(1, alerts.size());
+        assertEquals(42L, alerts.get(0).notificationId());
+        assertNotEquals("old-hash", tokenService.hash(alerts.get(0).rawToken()));
+        assertEquals(DeliveryStatus.PENDING, failed.getDeliveryStatus());
+        verify(notificationRepository).saveAll(List.of(failed));
+        verify(userRepository, never()).findMatchingDonors(
+                anyString(), anySet(), any());
+    }
+
+    @Test
+    void prepareBatch_excludesPendingReviewAndMissingProfiles() {
+        BloodRequest request = request(1);
+        User pending = donor(1L, "Pending", "pending@example.com");
+        User noProfile = donor(2L, "No profile", "no-profile@example.com");
+        matchingDonors(request, List.of(pending, noProfile));
+        DonorProfile pendingProfile = approvedProfile();
+        pendingProfile.setEligibilityStatus(EligibilityStatus.PENDING_REVIEW);
+        when(donorProfileRepository.findByUserId(1L))
+                .thenReturn(Optional.of(pendingProfile));
+        when(donorProfileRepository.findByUserId(2L))
+                .thenReturn(Optional.empty());
+
+        assertTrue(store.prepareBatch(1L).isEmpty());
         verify(notificationRepository, never()).saveAll(anyList());
     }
 
