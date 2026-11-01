@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request fulfillment - LifeLink</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+    <style>
+        body { background: #f5f7fb; font-family: Arial, sans-serif; }
+        .navbar { background: #fff; border-bottom: 1px solid #e5e7eb; }
+        .brand { font-size: 1.4rem; font-weight: 700; color: #dc2626; }
+        .card { border: none; border-radius: 16px; box-shadow: 0 4px 18px rgba(15, 23, 42, .06); }
+        .progress { height: 9px; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg">
+    <div class="container py-2">
+        <a class="navbar-brand brand" th:href="@{/}">LifeLink Hospital</a>
+        <div class="ms-auto d-flex gap-2">
+            <a class="btn btn-sm btn-outline-secondary"
+               th:href="@{/hospital/requests}">My requests</a>
+            <a class="btn btn-sm btn-outline-secondary"
+               th:href="@{/hospital/requests/{id}/matching(id=${request.id})}">
+                Matching banks
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4 py-lg-5">
+
+    <p class="text-uppercase text-muted small fw-bold mb-1">
+        Request <span th:text="${request.requestReference}">HR-000001</span>
+    </p>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Fulfillment status</h1>
+            <p class="text-muted mb-0" th:text="${request.hospitalName}">City Hospital</p>
+        </div>
+        <span class="badge fs-6 text-bg-primary" th:text="${request.status}">MATCHING</span>
+    </div>
+
+    <div class="card p-4 mb-4">
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-md-3">
+                <div class="text-muted small">Needed by</div>
+                <div class="fw-semibold"
+                     th:text="${request.requiredDate.toString() + ' at ' + request.requiredTime.toString()}">
+                    2026-11-02 at 10:00
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-muted small">Urgency</div>
+                <span class="badge text-bg-secondary" th:text="${request.urgency}">NORMAL</span>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-muted small">Confirmed units</div>
+                <div class="fw-semibold">
+                    <span th:text="${request.confirmedUnits}">0</span>
+                    / <span th:text="${request.totalUnitsRequired}">3</span>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-muted small">Offers</div>
+                <div class="fw-semibold" th:text="${#lists.size(fulfillments)}">0</div>
+            </div>
+        </div>
+
+        <div th:each="item : ${request.items}" class="mb-3">
+            <div class="d-flex justify-content-between small mb-1">
+                <span class="fw-semibold" th:text="${item.bloodGroup}">O+</span>
+                <span class="text-muted">
+                    <span th:text="${item.unitsFulfilled}">0</span>
+                    / <span th:text="${item.unitsRequired}">2</span> units
+                </span>
+            </div>
+            <div class="progress">
+                <div class="progress-bar bg-danger"
+                     th:style="|width: ${item.unitsRequired == 0 ? 100 : (item.unitsFulfilled * 100 / item.unitsRequired)}%|"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-info" th:if="${#lists.isEmpty(fulfillments)}">
+        No blood bank has been matched yet. Check the matching page for live
+        availability.
+    </div>
+
+    <div class="card p-0" th:if="${!#lists.isEmpty(fulfillments)}">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Blood bank</th>
+                    <th>Status</th>
+                    <th>Units</th>
+                    <th>Appointment</th>
+                    <th>Email</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="fulfillment : ${fulfillments}">
+                    <td>
+                        <div class="fw-semibold"
+                             th:text="${fulfillment.bloodBank.user.name}">City Blood Bank</div>
+                        <div class="small text-muted"
+                             th:text="${fulfillment.bloodBank.city}">Pune</div>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${fulfillment.status.name() == 'CONFIRMED' or fulfillment.status.name() == 'COMPLETED' ? 'text-bg-success' : (fulfillment.status.name() == 'DECLINED' or fulfillment.status.name() == 'EXPIRED' or fulfillment.status.name() == 'CANCELLED' or fulfillment.status.name() == 'FAILED' ? 'text-bg-danger' : 'text-bg-secondary')}"
+                              th:text="${fulfillment.status}">PENDING</span>
+                    </td>
+                    <td>
+                        <div th:if="${fulfillment.unitsConfirmed > 0}">
+                            <span class="fw-semibold"
+                                  th:text="${fulfillment.unitsConfirmed}">0</span> confirmed
+                            <div class="small text-muted"
+                                 th:text="${fulfillment.confirmedAllocation}">O+:2</div>
+                        </div>
+                        <div th:if="${fulfillment.unitsConfirmed == 0 and fulfillment.unitsOffered > 0}"
+                             class="text-muted small">
+                            Offered <span th:text="${fulfillment.unitsOffered}">0</span>
+                        </div>
+                        <span th:if="${fulfillment.unitsConfirmed == 0 and fulfillment.unitsOffered == 0}"
+                              class="text-muted small">-</span>
+                    </td>
+                    <td class="small">
+                        <span th:if="${fulfillment.appointmentAt != null}"
+                              th:text="${#temporals.format(fulfillment.appointmentAt, 'dd MMM yyyy, hh:mm a')}">
+                            02 Nov 2026, 10:00 AM
+                        </span>
+                        <span th:if="${fulfillment.appointmentAt == null}" class="text-muted">-</span>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${fulfillment.emailStatus.name() == 'SENT' ? 'text-bg-success' : (fulfillment.emailStatus.name() == 'FAILED' ? 'text-bg-danger' : 'text-bg-warning')}"
+                              th:text="${fulfillment.emailStatus}">PENDING</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <p class="text-muted small mt-4">
+        Blood banks respond through a secure email link. An administrator confirms the
+        appointment and reserves stock before the hospital is notified.
+    </p>
+</div>
+
+</body>
+</html>

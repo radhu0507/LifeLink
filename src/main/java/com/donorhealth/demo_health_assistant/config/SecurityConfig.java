@@ -66,6 +66,8 @@ public class SecurityConfig {
                                 "/verify-otp/**",
                                 "/donor/respond",
                                 "/donor/respond/**",
+                                "/blood-bank/respond",
+                                "/blood-bank/respond/**",
                                 "/css/**",
                                 "/js/**",
                                 "/images/**",
@@ -75,6 +77,10 @@ public class SecurityConfig {
                         // Admin pages
                         .requestMatchers("/admin/**")
                         .hasRole("ADMIN")
+
+                        // Hospital request workflow
+                        .requestMatchers("/hospital/**")
+                        .hasRole("HOSPITAL")
 
                         // All other pages require login
                         .anyRequest()

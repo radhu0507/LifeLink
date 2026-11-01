@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>Blood bank response - LifeLink</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #fff5f4 0%, #f5f7fb 55%, #eef2f7 100%);
+            min-height: 100vh; }
+        .response-card { max-width: 600px; border: none; border-radius: 18px;
+            box-shadow: 0 18px 45px rgba(15, 23, 42, .12); }
+        .logo { color: #dc2626; font-weight: 700; }
+        .result-icon { width: 64px; height: 64px; border-radius: 50%;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 1.8rem; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+<div class="container d-flex align-items-center justify-content-center py-5">
+    <div class="card response-card w-100">
+        <div class="card-body p-4 p-md-5 text-center">
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <span class="logo fs-4">LifeLink</span>
+                <span class="badge text-bg-danger">Blood bank</span>
+            </div>
+
+            <div th:switch="${result.state.name()}">
+
+                <div th:case="'ACCEPTED'">
+                    <div class="result-icon bg-success-subtle text-success mx-auto mb-3">&#10003;</div>
+                    <h1 class="h4 fw-bold">Thank you for confirming</h1>
+                    <p class="text-muted">
+                        Your offer for <strong th:text="${result.requestReference}">HR-000001</strong>
+                        at <strong th:text="${result.hospitalName}">City Hospital</strong>
+                        has been recorded.
+                    </p>
+                    <div class="alert alert-success text-start">
+                        A LifeLink administrator will contact
+                        <strong th:text="${result.bloodBankName}">your blood bank</strong>
+                        to confirm the units and appointment.
+                    </div>
+                    <p class="small text-muted mb-0">
+                        Offered units: <span class="fw-semibold"
+                                             th:text="${result.unitsOffered}">0</span>
+                    </p>
+                </div>
+
+                <div th:case="'DECLINED'">
+                    <div class="result-icon bg-secondary-subtle text-secondary mx-auto mb-3">&minus;</div>
+                    <h1 class="h4 fw-bold">Response recorded</h1>
+                    <p class="text-muted mb-0">
+                        Thank you for letting us know that you cannot help with
+                        <strong th:text="${result.requestReference}">HR-000001</strong>
+                        right now. No further action is needed.
+                    </p>
+                </div>
+
+                <div th:case="'EXPIRED'">
+                    <div class="result-icon bg-warning-subtle text-warning mx-auto mb-3">!</div>
+                    <h1 class="h4 fw-bold">This link has expired</h1>
+                    <p class="text-muted mb-0">
+                        The response window for this request has closed. If you
+                        still want to help, please contact the LifeLink team.
+                    </p>
+                </div>
+
+                <div th:case="'ALREADY_RESPONDED'">
+                    <div class="result-icon bg-info-subtle text-info mx-auto mb-3">i</div>
+                    <h1 class="h4 fw-bold">A response was already recorded</h1>
+                    <p class="text-muted">
+                        This response link has already been used and cannot be
+                        changed here. Current status:
+                        <span class="badge text-bg-secondary"
+                              th:text="${result.status}">ACCEPTED</span>
+                    </p>
+                </div>
+
+                <div th:case="*">
+                    <div class="result-icon bg-danger-subtle text-danger mx-auto mb-3">?</div>
+                    <h1 class="h4 fw-bold">This link is not valid</h1>
+                    <p class="text-muted mb-0">
+                        The response link is incomplete, invalid, or no longer
+                        available. Please use the original email link or contact
+                        the LifeLink team.
+                    </p>
+                </div>
+            </div>
+
+            <hr class="my-4">
+            <p class="text-muted small mb-0">
+                LifeLink never asks for passwords, OTPs, or payment through this
+                page. Do not forward this private link.
+            </p>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

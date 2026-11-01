@@ -7,5 +7,9 @@ package com.donorhealth.demo_health_assistant.model;
 public enum RequestStatus {
     PENDING,
     APPROVED,
-    REJECTED
+    REJECTED,
+    MATCHING,
+    PARTIALLY_FULFILLED,
+    FULFILLED,
+    CANCELLED
 }

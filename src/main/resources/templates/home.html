@@ -331,7 +331,7 @@
         <div class="col-12 col-md-6 col-lg-4">
             <div class="feature-card">
 
-                <div class="feature-icon">✅</div>
+                <div class="feature-icon">�o.</div>
 
                 <h5>Verified Blood Requests</h5>
 
@@ -342,10 +342,59 @@
 
                 <a th:href="@{/blood-requests}"
                    class="btn btn-lifelink">
-                    View Verified Requests →
+                    View Verified Requests �+'
                 </a>
 
             </div>
+        </div>
+
+        <!-- HOSPITAL REQUESTS -->
+        <div class="col-12 col-md-6 col-lg-4"
+             th:if="${user.role == 'HOSPITAL'}">
+            <div class="feature-card">
+
+                <div class="feature-icon">H</div>
+
+                <h5>Hospital Blood Requests</h5>
+
+                <p>
+                    Create a request, find matching blood banks,
+                    and track confirmed appointments.
+                </p>
+
+                <div class="d-grid gap-2">
+                    <a th:href="@{/hospital/requests/new}"
+                       class="btn btn-lifelink">New Hospital Request</a>
+                    <a th:href="@{/hospital/requests}"
+                       class="btn btn-outline-danger">My Hospital Requests</a>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ADMIN HOSPITAL MATCHING -->
+        <div class="col-12 col-md-6 col-lg-4"
+             th:if="${user.role == 'ADMIN'}">
+            <div class="feature-card">
+
+                <div class="feature-icon">A</div>
+
+                <h5>Blood Bank Matching</h5>
+
+                <p>
+                    Review responses, confirm appointments, and
+                    reserve units for hospital requests.
+                </p>
+
+                <a th:href="@{/admin/blood-bank-matches}"
+                   class="btn btn-lifelink">
+                    Manage Matches
+                </a>
+
+            </div>
+        </div>
+
+    </div>
         </div>
 
     </div>

@@ -25,6 +25,17 @@ public class BloodInventory {
     @Column(nullable = false)
     private int units;
 
+    /**
+     * Units promised to an accepted request but not yet physically issued.
+     * Matching never changes this value; only a confirmed appointment reserves.
+     */
+    @Column(name = "reserved_units", nullable = false)
+    private int reservedUnits;
+
+    @Version
+    @Column(nullable = false)
+    private long version;
+
     // JPA requires a no-args constructor
     public BloodInventory() {
     }
@@ -65,5 +76,21 @@ public class BloodInventory {
 
     public void setUnits(int units) {
         this.units = units;
+    }
+
+    public int getReservedUnits() {
+        return reservedUnits;
+    }
+
+    public void setReservedUnits(int reservedUnits) {
+        this.reservedUnits = reservedUnits;
+    }
+
+    public long getVersion() {
+        return version;
+    }
+
+    public int getAvailableUnits() {
+        return Math.max(0, units - reservedUnits);
     }
 }

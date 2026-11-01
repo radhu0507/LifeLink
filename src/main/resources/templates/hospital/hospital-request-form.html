@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New hospital blood request - LifeLink</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+    <style>
+        body { background: #f5f7fb; font-family: Arial, sans-serif; }
+        .navbar { background: #fff; border-bottom: 1px solid #e5e7eb; }
+        .brand { font-size: 1.4rem; font-weight: 700; color: #dc2626; }
+        .card { border: none; border-radius: 18px; box-shadow: 0 5px 24px rgba(15, 23, 42, .07); }
+        .btn-lifelink { background: #dc2626; color: #fff; border: none; border-radius: 10px; }
+        .btn-lifelink:hover { background: #b91c1c; color: #fff; }
+        .form-label { font-weight: 600; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg">
+    <div class="container py-2">
+        <a class="navbar-brand brand" th:href="@{/}">LifeLink Hospital</a>
+        <div class="ms-auto d-flex gap-2">
+            <a class="btn btn-sm btn-outline-secondary"
+               th:href="@{/hospital/requests}">My requests</a>
+            <a class="btn btn-sm btn-outline-secondary" th:href="@{/}">Dashboard</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4 py-lg-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-1">Create a blood request</h1>
+            <p class="text-muted mb-0">
+                Matching blood banks are alerted immediately. Stock is not reserved
+                until an administrator confirms an appointment.
+            </p>
+        </div>
+        <a class="btn btn-outline-secondary"
+           th:href="@{/hospital/requests}">Back to requests</a>
+    </div>
+
+    <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}"
+         th:each="err : ${#fields.globalErrors()}" th:text="${err}"></div>
+
+    <form class="card p-4 p-lg-5" method="post"
+          th:action="@{/hospital/requests/new}" th:object="${requestForm}">
+
+        <input type="hidden" th:if="${_csrf != null}"
+               th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
+        <h2 class="h5 mb-3">Hospital and contact</h2>
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="hospitalName">Hospital name</label>
+                <input class="form-control" id="hospitalName" maxlength="150"
+                       th:field="*{hospitalName}">
+                <div class="text-danger small" th:errors="*{hospitalName}"></div>
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="contactNumber">Contact number</label>
+                <input class="form-control" id="contactNumber" maxlength="16"
+                       th:field="*{contactNumber}">
+                <div class="text-danger small" th:errors="*{contactNumber}"></div>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="hospitalAddress">Hospital address</label>
+                <input class="form-control" id="hospitalAddress" maxlength="255"
+                       th:field="*{hospitalAddress}">
+                <div class="text-danger small" th:errors="*{hospitalAddress}"></div>
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="city">City</label>
+                <input class="form-control" id="city" maxlength="100"
+                       th:field="*{city}">
+                <div class="text-danger small" th:errors="*{city}"></div>
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="patientName">Patient / ward (optional)</label>
+                <input class="form-control" id="patientName" maxlength="100"
+                       th:field="*{patientName}">
+                <div class="text-danger small" th:errors="*{patientName}"></div>
+            </div>
+        </div>
+
+        <hr class="my-4">
+
+        <h2 class="h5 mb-3">Requirement</h2>
+        <div class="row g-3">
+            <div class="col-12 col-md-4">
+                <label class="form-label" for="urgency">Urgency</label>
+                <select class="form-select" id="urgency" th:field="*{urgency}">
+                    <option value="NORMAL">Normal</option>
+                    <option value="URGENT">Urgent</option>
+                    <option value="CRITICAL">Critical</option>
+                </select>
+                <div class="text-danger small" th:errors="*{urgency}"></div>
+            </div>
+            <div class="col-6 col-md-4">
+                <label class="form-label" for="requiredDate">Needed on</label>
+                <input class="form-control" id="requiredDate" type="date"
+                       th:field="*{requiredDate}">
+                <div class="text-danger small" th:errors="*{requiredDate}"></div>
+            </div>
+            <div class="col-6 col-md-4">
+                <label class="form-label" for="requiredTime">Needed at</label>
+                <input class="form-control" id="requiredTime" type="time"
+                       th:field="*{requiredTime}">
+                <div class="text-danger small" th:errors="*{requiredTime}"></div>
+            </div>
+        </div>
+
+        <hr class="my-4">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h5 mb-0">Blood groups and units</h2>
+            <button class="btn btn-sm btn-outline-danger" type="button"
+                    id="addItemButton">+ Add blood group</button>
+        </div>
+
+        <div class="text-danger small mb-2" th:errors="*{items}"></div>
+
+        <div id="itemsContainer">
+            <div class="row g-2 align-items-end item-row mb-2"
+                 th:each="item, stat : *{items}">
+                <div class="col-7 col-md-6">
+                    <label class="form-label small"
+                           th:for="|itemGroup${stat.index}|">Blood group</label>
+                    <select class="form-select item-group"
+                            th:id="|itemGroup${stat.index}|"
+                            th:field="*{items[__${stat.index}__].bloodGroup}">
+                        <option value="">Select group</option>
+                        <option th:each="group : ${bloodGroups}"
+                                th:value="${group}" th:text="${group}"></option>
+                    </select>
+                    <div class="text-danger small"
+                         th:errors="*{items[__${stat.index}__].bloodGroup}"></div>
+                </div>
+                <div class="col-3 col-md-4">
+                    <label class="form-label small"
+                           th:for="|itemUnits${stat.index}|">Units</label>
+                    <input class="form-control item-units" type="number" min="1" max="50"
+                           th:id="|itemUnits${stat.index}|"
+                           th:field="*{items[__${stat.index}__].unitsRequired}">
+                    <div class="text-danger small"
+                         th:errors="*{items[__${stat.index}__].unitsRequired}"></div>
+                </div>
+                <div class="col-2 col-md-2">
+                    <button class="btn btn-outline-secondary w-100 remove-item"
+                            type="button" title="Remove this group">Remove</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-4">
+            <button class="btn btn-lifelink" type="submit">
+                Submit and find blood banks
+            </button>
+            <a class="btn btn-outline-secondary"
+               th:href="@{/hospital/requests}">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    (function () {
+        const container = document.getElementById('itemsContainer');
+        const addButton = document.getElementById('addItemButton');
+        let nextIndex = container.querySelectorAll('.item-row').length;
+
+        function reindex() {
+            container.querySelectorAll('.item-row').forEach(function (row, index) {
+                row.querySelector('.item-group').setAttribute('name', 'items[' + index + '].bloodGroup');
+                row.querySelector('.item-units').setAttribute('name', 'items[' + index + '].unitsRequired');
+                row.querySelector('.item-group').id = 'itemGroup' + index;
+                row.querySelector('.item-units').id = 'itemUnits' + index;
+            });
+            nextIndex = container.querySelectorAll('.item-row').length;
+        }
+
+        addButton.addEventListener('click', function () {
+            if (container.querySelectorAll('.item-row').length >= 8) {
+                return;
+            }
+
+            const row = document.createElement('div');
+            row.className = 'row g-2 align-items-end item-row mb-2';
+            row.innerHTML =
+                '<div class="col-7 col-md-6">' +
+                '<label class="form-label small">Blood group</label>' +
+                '<select class="form-select item-group">' +
+                '<option value="">Select group</option>' +
+                ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
+                    .map(function (g) { return '<option value="' + g + '">' + g + '</option>'; })
+                    .join('') +
+                '</select></div>' +
+                '<div class="col-3 col-md-4">' +
+                '<label class="form-label small">Units</label>' +
+                '<input class="form-control item-units" type="number" min="1" max="50">' +
+                '</div>' +
+                '<div class="col-2 col-md-2">' +
+                '<button class="btn btn-outline-secondary w-100 remove-item" type="button">Remove</button>' +
+                '</div>';
+
+            container.appendChild(row);
+            reindex();
+        });
+
+        container.addEventListener('click', function (event) {
+            if (!event.target.classList.contains('remove-item')) {
+                return;
+            }
+            const rows = container.querySelectorAll('.item-row');
+            if (rows.length === 1) {
+                return;
+            }
+            event.target.closest('.item-row').remove();
+            reindex();
+        });
+    })();
+</script>
+
+</body>
+</html>

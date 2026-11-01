@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matching blood banks - LifeLink</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+    <style>
+        body { background: #f5f7fb; font-family: Arial, sans-serif; }
+        .navbar { background: #fff; border-bottom: 1px solid #e5e7eb; }
+        .brand { font-size: 1.4rem; font-weight: 700; color: #dc2626; }
+        .card { border: none; border-radius: 16px; box-shadow: 0 4px 18px rgba(15, 23, 42, .06); }
+        .bank-card { border-left: 4px solid #dc2626; }
+        .live-dot { width: 9px; height: 9px; border-radius: 50%; background: #16a34a;
+            display: inline-block; animation: pulse 1.6s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg">
+    <div class="container py-2">
+        <a class="navbar-brand brand" th:href="@{/}">LifeLink Hospital</a>
+        <div class="ms-auto d-flex gap-2">
+            <a class="btn btn-sm btn-outline-secondary"
+               th:href="@{/hospital/requests}">My requests</a>
+            <a class="btn btn-sm btn-outline-secondary"
+               th:href="@{/hospital/requests/{id}/fulfillment(id=${request.id})}">
+                Fulfillment status
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4 py-lg-5">
+
+    <div class="alert alert-success" th:if="${successMessage}"
+         th:text="${successMessage}"></div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+        <div>
+            <p class="text-uppercase text-muted small fw-bold mb-1">
+                Request <span th:text="${request.requestReference}">HR-000001</span>
+            </p>
+            <h1 class="h3 mb-1">Matching blood banks</h1>
+            <p class="text-muted mb-0">
+                <span class="live-dot me-1"></span>
+                Live page, refreshing every 30 seconds. Stock is only reserved
+                after an administrator confirms an appointment.
+            </p>
+        </div>
+        <a class="btn btn-outline-danger"
+           th:href="@{/hospital/requests/new}">New request</a>
+    </div>
+
+    <div class="card p-4 mb-4">
+        <div class="row g-3">
+            <div class="col-12 col-md-4">
+                <div class="text-muted small">Hospital</div>
+                <div class="fw-semibold" th:text="${request.hospitalName}">City Hospital</div>
+                <div class="small text-muted" th:text="${request.city}">Pune</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-muted small">Needed</div>
+                <div class="fw-semibold"
+                     th:text="${request.requiredDate}">2026-11-02</div>
+                <div class="small text-muted"
+                     th:text="${request.requiredTime}">10:00</div>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="text-muted small">Urgency</div>
+                <span class="badge"
+                      th:classappend="${request.urgency.name() == 'CRITICAL' ? 'text-bg-danger' : (request.urgency.name() == 'URGENT' ? 'text-bg-warning' : 'text-bg-secondary')}"
+                      th:text="${request.urgency}">NORMAL</span>
+            </div>
+            <div class="col-12 col-md-3">
+                <div class="text-muted small">Status</div>
+                <span class="badge text-bg-primary"
+                      th:text="${request.status}">MATCHING</span>
+            </div>
+        </div>
+
+        <hr>
+
+        <div class="d-flex flex-wrap gap-2">
+            <span class="badge text-bg-light border"
+                  th:each="item : ${request.items}">
+                <span th:text="${item.bloodGroup}">O+</span>
+                <span th:text="${item.unitsRequired}">2</span> units
+                (<span th:text="${item.unitsFulfilled}">0</span> fulfilled)
+            </span>
+        </div>
+    </div>
+
+    <div class="card p-3 mb-4">
+        <form method="get"
+              th:action="@{/hospital/requests/{id}/matching(id=${request.id})}">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-md-3">
+                    <label class="form-label small" for="filterBloodGroup">Blood group</label>
+                    <select class="form-select" id="filterBloodGroup" name="bloodGroup">
+                        <option value="">Any</option>
+                        <option th:each="group : ${bloodGroups}"
+                                th:value="${group}"
+                                th:selected="${filter.bloodGroup != null and filter.bloodGroup == group}"
+                                th:text="${group}"></option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small" for="filterDistance">Max distance (km)</label>
+                    <input class="form-control" id="filterDistance" type="number" min="0" step="0.5"
+                           name="maxDistanceKm"
+                           th:value="${filter.maxDistanceKm}">
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small" for="filterAvailability">Availability</label>
+                    <select class="form-select" id="filterAvailability" name="availability">
+                        <option value="">Any</option>
+                        <option value="FULL" th:selected="${filter.availability != null and filter.availability == 'FULL'}">Available</option>
+                        <option value="PARTIAL" th:selected="${filter.availability != null and filter.availability == 'PARTIAL'}">Partially available</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small" for="filterStatus">Response status</label>
+                    <select class="form-select" id="filterStatus" name="status">
+                        <option value="">Any</option>
+                        <option th:each="status : ${statuses}"
+                                th:value="${status.name()}"
+                                th:selected="${filter.status != null and filter.status == status.name()}">
+                            <span th:text="${status.name()}">PENDING</span>
+                        </option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-3 d-flex gap-2">
+                    <button class="btn btn-outline-danger w-100" type="submit">Apply filters</button>
+                    <a class="btn btn-outline-secondary w-100"
+                       th:href="@{/hospital/requests/{id}/matching(id=${request.id})}">Clear</a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="alert alert-info" th:if="${#lists.isEmpty(matches)}">
+        No blood bank currently matches this request. Blood banks are matched
+        by blood group, city/radius, valid phone number, and available stock.
+        Try clearing the filters or submit a new request.
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12" th:each="match : ${matches}">
+            <div class="card bank-card p-4">
+                <div class="d-flex flex-wrap justify-content-between gap-3">
+                    <div>
+                        <h2 class="h5 mb-1" th:text="${match.bloodBankName}">City Blood Bank</h2>
+                        <div class="text-muted small">
+                            <span th:text="${match.city}">Pune</span>
+                            &middot;
+                            <span th:text="${match.distanceLabel}">2.4 km</span>
+                        </div>
+                        <div class="small text-muted mt-1" th:text="${match.address}">Address</div>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge"
+                              th:classappend="${match.availabilityBadge == 'AVAILABLE' ? 'text-bg-success' : (match.availabilityBadge == 'PARTIALLY AVAILABLE' ? 'text-bg-warning' : 'text-bg-danger')}"
+                              th:text="${match.availabilityBadge}">AVAILABLE</span>
+                        <span class="badge"
+                              th:classappend="${match.responseBadge == 'AWAITING RESPONSE' ? 'text-bg-info' : (match.responseBadge == 'ACCEPTED' ? 'text-bg-primary' : (match.responseBadge == 'CONFIRMED' ? 'text-bg-success' : 'text-bg-secondary'))}"
+                              th:text="${match.responseBadge}">AWAITING RESPONSE</span>
+                        <span class="badge text-bg-secondary me-1"
+                              th:text="${match.status}">PENDING</span>
+                        <span class="badge"
+                              th:classappend="${match.emailStatus.name() == 'SENT' ? 'text-bg-success' : (match.emailStatus.name() == 'FAILED' ? 'text-bg-danger' : 'text-bg-warning')}"
+                              th:text="${'Email ' + match.emailStatus}">Email PENDING</span>
+                        <div class="small text-muted mt-2"
+                             th:if="${match.unitsOffered > 0}">
+                            Offered <span th:text="${match.unitsOffered}">2</span> units
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-3 d-flex flex-wrap gap-2">
+                    <span class="badge text-bg-light border"
+                          th:each="available : ${match.availability}">
+                        <span th:text="${available.bloodGroup}">O+</span>:
+                        <span th:text="${available.unitsAvailable}">4</span> available
+                        / <span th:text="${available.unitsRequired}">2</span> needed
+                    </span>
+                </div>
+
+                <div class="small text-muted mt-3" th:text="${match.capability}">
+                    Blood bank
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.setTimeout(function () { window.location.reload(); }, 30000);
+</script>
+
+</body>
+</html>

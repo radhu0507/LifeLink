@@ -1,18 +1,26 @@
 package com.donorhealth.demo_health_assistant.service;
 
 import com.donorhealth.demo_health_assistant.dto.DonorAlertEmail;
+import com.donorhealth.demo_health_assistant.dto.BloodBankEmailAlert;
+import com.donorhealth.demo_health_assistant.dto.BloodGroupAvailability;
+import com.donorhealth.demo_health_assistant.dto.BloodBankResponseEvent;
+import com.donorhealth.demo_health_assistant.dto.FulfillmentConfirmedEvent;
+import com.donorhealth.demo_health_assistant.dto.BloodGroupQuantity;
+import com.donorhealth.demo_health_assistant.dto.HospitalRequestSubmittedEvent;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mail.MailSendException;
+import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
 import java.time.LocalDateTime;
 import java.util.Properties;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -137,5 +145,131 @@ class EmailServiceTest {
                 contextCaptor.capture());
 
         assertEquals("Donor", contextCaptor.getValue().getVariable("donorName"));
+    }
+
+    @Test
+    void sendBloodBankRequestEmailIncludesRequestDetailsAndSecureActions() {
+        BloodBankEmailAlert alert = new BloodBankEmailAlert(
+                11L,
+                "bank@example.test",
+                "Life Blood Bank",
+                "HR-000011",
+                "City Hospital",
+                "1 Main Road",
+                "Chennai",
+                "+910000000000",
+                "hospital@example.test",
+                com.donorhealth.demo_health_assistant.model.RequestUrgency.CRITICAL,
+                java.util.List.of(new BloodGroupAvailability("O+", 3, 2)),
+                "private-token",
+                LocalDateTime.of(2026, 11, 3, 10, 0));
+
+        emailService.sendBloodBankRequestEmail(alert);
+
+        ArgumentCaptor<SimpleMailMessage> messageCaptor =
+                ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(messageCaptor.capture());
+        SimpleMailMessage message = messageCaptor.getValue();
+        assertArrayEquals(new String[] {"bank@example.test"}, message.getTo());
+        assertTrue(message.getText().contains("City Hospital"));
+        assertTrue(message.getText().contains("O+: 3 unit(s)"));
+        assertTrue(message.getText().contains("Total required units: 3"));
+        assertTrue(message.getText().contains("CRITICAL"));
+        assertTrue(message.getText().contains("+910000000000"));
+        assertTrue(message.getText().contains("hospital@example.test"));
+        assertTrue(message.getText().contains(
+                "https://lifelink.test/blood-bank/respond?token=private-token&action=YES"));
+        assertTrue(message.getText().contains(
+                "https://lifelink.test/blood-bank/respond?token=private-token&action=NO"));
+    }
+
+    @Test
+    void sendBloodBankConfirmationEmailIncludesAppointmentAndHospitalContact() {
+        FulfillmentConfirmedEvent event = new FulfillmentConfirmedEvent(
+                17L,
+                "HR-000017",
+                "City Hospital",
+                "1 Main Road",
+                "Chennai",
+                "+910000000000",
+                "hospital@example.test",
+                "Life Blood Bank",
+                "bank@example.test",
+                "2 Market Street",
+                "Chennai",
+                "O+:2",
+                2,
+                LocalDateTime.of(2026, 11, 5, 10, 30),
+                "Keep cold chain ready.");
+
+        emailService.sendBloodBankConfirmationEmail(event);
+
+        ArgumentCaptor<SimpleMailMessage> messageCaptor =
+                ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(messageCaptor.capture());
+        SimpleMailMessage message = messageCaptor.getValue();
+        assertArrayEquals(new String[] {"bank@example.test"}, message.getTo());
+        assertTrue(message.getText().contains("City Hospital"));
+        assertTrue(message.getText().contains("1 Main Road, Chennai"));
+        assertTrue(message.getText().contains("+910000000000"));
+        assertTrue(message.getText().contains("hospital@example.test"));
+        assertTrue(message.getText().contains("05 Nov 2026, 10:30 AM"));
+    }
+
+    @Test
+    void responseEmailsNotifyAdminsAndHospital() {
+        BloodBankResponseEvent event = new BloodBankResponseEvent(
+                java.util.List.of("admin1@example.test", "admin2@example.test"),
+                "HR-000018",
+                "City Hospital",
+                "hospital@example.test",
+                "Life Blood Bank",
+                "ACCEPTED",
+                2);
+
+        emailService.sendAdminBloodBankResponseEmail(event);
+        emailService.sendHospitalBloodBankProgressEmail(event);
+
+        ArgumentCaptor<SimpleMailMessage> messageCaptor =
+                ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender, times(2)).send(messageCaptor.capture());
+        List<SimpleMailMessage> messages = messageCaptor.getAllValues();
+        assertArrayEquals(
+                new String[] {"admin1@example.test", "admin2@example.test"},
+                messages.get(0).getTo());
+        assertTrue(messages.get(0).getText().contains("ACCEPTED"));
+        assertArrayEquals(
+                new String[] {"hospital@example.test"},
+                messages.get(1).getTo());
+        assertTrue(messages.get(1).getText().contains("awaiting administrator"));
+    }
+
+    @Test
+    void hospitalMatchingResultsEmailIncludesNoMatchProgress() {
+        HospitalRequestSubmittedEvent event = new HospitalRequestSubmittedEvent(
+                19L,
+                "HR-000019",
+                "City Hospital",
+                "1 Main Road",
+                "Chennai",
+                "+910000000000",
+                "hospital@example.test",
+                com.donorhealth.demo_health_assistant.model.RequestUrgency.NORMAL,
+                List.of(new BloodGroupQuantity("AB-", 2)),
+                List.of());
+
+        emailService.sendHospitalMatchingResultsEmail(event);
+
+        ArgumentCaptor<SimpleMailMessage> messageCaptor =
+                ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(messageCaptor.capture());
+        assertArrayEquals(
+                new String[] {"hospital@example.test"},
+                messageCaptor.getValue().getTo());
+        assertTrue(messageCaptor.getValue().getText().contains("HR-000019"));
+        assertTrue(messageCaptor.getValue().getText().contains(
+                "No matching blood banks were found"));
+        assertTrue(messageCaptor.getValue().getText().contains(
+                "fulfillment progresses"));
     }
 }

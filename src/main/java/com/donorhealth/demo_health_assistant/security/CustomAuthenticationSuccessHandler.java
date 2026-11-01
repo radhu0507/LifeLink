@@ -40,6 +40,16 @@ public class CustomAuthenticationSuccessHandler
             return;
         }
 
+        boolean isHospital = authentication.getAuthorities()
+                .stream()
+                .anyMatch(authority ->
+                        authority.getAuthority().equals("ROLE_HOSPITAL"));
+
+        if (isHospital) {
+            response.sendRedirect("/hospital/requests");
+            return;
+        }
+
         Object principalObject = authentication.getPrincipal();
 
         if (principalObject instanceof UserPrincipal principal) {

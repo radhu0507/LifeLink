@@ -2,7 +2,11 @@ package com.donorhealth.demo_health_assistant.model;
 
 import jakarta.persistence.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * A request for blood raised by an individual, backed by an uploaded doctor's
@@ -55,6 +59,32 @@ public class BloodRequest {
     @JoinColumn(name = "requested_by_id", nullable = false)
     private User requestedBy;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private RequestUrgency urgency = RequestUrgency.NORMAL;
+
+    @Column(name = "required_date")
+    private LocalDate requiredDate;
+
+    @Column(name = "required_time")
+    private LocalTime requiredTime;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    /** Set for requests raised by a hospital; null for legacy individual requests. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "hospital_organization_id")
+    private OrganizationProfile hospitalOrganization;
+
+    @OneToMany(mappedBy = "bloodRequest", cascade = CascadeType.ALL,
+            orphanRemoval = true)
+    private List<BloodRequestItem> items = new ArrayList<>();
+
+    @OneToMany(mappedBy = "bloodRequest", cascade = CascadeType.ALL,
+            orphanRemoval = true)
+    private List<RequestFulfillment> fulfillments = new ArrayList<>();
+
     // JPA requires a no-args constructor
     public BloodRequest() {
     }
@@ -67,6 +97,14 @@ public class BloodRequest {
         if (status == null) {
             status = RequestStatus.PENDING;
         }
+        if (urgency == null) {
+            urgency = RequestUrgency.NORMAL;
+        }
+    }
+
+    @PreUpdate
+    void onUpdate() {
+        updatedAt = LocalDateTime.now();
     }
 
     /** Used by the admin page to decide between a PDF viewer and an image viewer. */
@@ -176,5 +214,82 @@ public class BloodRequest {
 
     public void setRequestedBy(User requestedBy) {
         this.requestedBy = requestedBy;
+    }
+
+    public RequestUrgency getUrgency() {
+        return urgency;
+    }
+
+    public void setUrgency(RequestUrgency urgency) {
+        this.urgency = urgency;
+    }
+
+    public LocalDate getRequiredDate() {
+        return requiredDate;
+    }
+
+    public void setRequiredDate(LocalDate requiredDate) {
+        this.requiredDate = requiredDate;
+    }
+
+    public LocalTime getRequiredTime() {
+        return requiredTime;
+    }
+
+    public void setRequiredTime(LocalTime requiredTime) {
+        this.requiredTime = requiredTime;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public OrganizationProfile getHospitalOrganization() {
+        return hospitalOrganization;
+    }
+
+    public void setHospitalOrganization(OrganizationProfile hospitalOrganization) {
+        this.hospitalOrganization = hospitalOrganization;
+    }
+
+    public List<BloodRequestItem> getItems() {
+        return items;
+    }
+
+    public void addItem(BloodRequestItem item) {
+        items.add(item);
+        item.setBloodRequest(this);
+    }
+
+    public List<RequestFulfillment> getFulfillments() {
+        return fulfillments;
+    }
+
+    public void addFulfillment(RequestFulfillment fulfillment) {
+        fulfillments.add(fulfillment);
+        fulfillment.setBloodRequest(this);
+    }
+
+    public boolean isHospitalRequest() {
+        return hospitalOrganization != null;
+    }
+
+    public String getRequestReference() {
+        return id == null ? "HR-NEW" : String.format("HR-%06d", id);
+    }
+
+    public int getTotalUnitsRequired() {
+        if (items.isEmpty()) {
+            return unitsNeeded;
+        }
+        return items.stream().mapToInt(BloodRequestItem::getUnitsRequired).sum();
+    }
+
+    public int getConfirmedUnits() {
+        return fulfillments.stream()
+                .filter(f -> f.getStatus() == FulfillmentStatus.CONFIRMED
+                        || f.getStatus() == FulfillmentStatus.COMPLETED)
+                .mapToInt(RequestFulfillment::getUnitsConfirmed)
+                .sum();
     }
 }

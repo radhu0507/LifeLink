@@ -7,6 +7,7 @@ package com.donorhealth.demo_health_assistant.model;
  */
 public enum DeliveryStatus {
     PENDING,
+    SENDING,
     SENT,
     FAILED
 }

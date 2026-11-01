@@ -14,6 +14,9 @@ public class AsyncConfig {
     public static final String DONOR_NOTIFICATION_EXECUTOR =
             "donorNotificationExecutor";
 
+    public static final String BLOOD_BANK_NOTIFICATION_EXECUTOR =
+            "bloodBankNotificationExecutor";
+
     @Bean(name = DONOR_NOTIFICATION_EXECUTOR)
     public Executor donorNotificationExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
@@ -21,6 +24,19 @@ public class AsyncConfig {
         executor.setMaxPoolSize(6);
         executor.setQueueCapacity(200);
         executor.setThreadNamePrefix("donor-notify-");
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(30);
+        executor.initialize();
+        return executor;
+    }
+
+    @Bean(name = BLOOD_BANK_NOTIFICATION_EXECUTOR)
+    public Executor bloodBankNotificationExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(6);
+        executor.setQueueCapacity(200);
+        executor.setThreadNamePrefix("blood-bank-notify-");
         executor.setWaitForTasksToCompleteOnShutdown(true);
         executor.setAwaitTerminationSeconds(30);
         executor.initialize();
