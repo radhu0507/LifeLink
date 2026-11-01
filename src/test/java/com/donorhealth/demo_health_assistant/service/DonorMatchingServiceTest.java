@@ -43,6 +43,7 @@ class DonorMatchingServiceTest {
         user.setBloodGroup(bloodGroup);
         user.setLocation(location);
         user.setRole("INDIVIDUAL");
+        user.setVerified(true);
         return user;
     }
 

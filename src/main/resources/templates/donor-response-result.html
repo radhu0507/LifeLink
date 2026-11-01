@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your response - LifeLink</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #fff5f4 0%, #f5f7fb 55%, #eef2f7 100%);
+            min-height: 100vh;
+        }
+
+        .result-card {
+            max-width: 620px;
+            border: none;
+            border-radius: 18px;
+            box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12);
+        }
+
+        .state-icon {
+            width: 84px;
+            height: 84px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+        }
+
+        .state-icon svg {
+            width: 42px;
+            height: 42px;
+        }
+
+        .state-accepted {
+            background-color: #dcfce7;
+            color: #157347;
+        }
+
+        .state-declined {
+            background-color: #e2e8f0;
+            color: #475569;
+        }
+
+        .state-expired {
+            background-color: #fef3c7;
+            color: #b45309;
+        }
+
+        .state-already {
+            background-color: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .state-invalid {
+            background-color: #fee2e2;
+            color: #b42318;
+        }
+
+        .reference-chip {
+            background-color: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container d-flex align-items-center justify-content-center py-5">
+    <div class="card result-card w-100">
+        <div class="card-body p-4 p-md-5 text-center">
+
+            <!-- ACCEPTED -->
+            <div th:if="${result.state.name() == 'ACCEPTED'}">
+                <div class="state-icon state-accepted" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 6 9 17l-5-5"></path>
+                    </svg>
+                </div>
+                <h1 class="h3 fw-bold mb-2">Thank you for responding!</h1>
+                <p class="text-muted mb-4">
+                    Your willingness to donate has been recorded. The blood donation
+                    team may contact you with the next steps.
+                </p>
+                <div class="alert alert-success border-0 small text-start" role="alert">
+                    This response does not confirm medical eligibility or guarantee a
+                    donation. A health check will still be carried out before donating.
+                </div>
+            </div>
+
+            <!-- DECLINED -->
+            <div th:if="${result.state.name() == 'DECLINED'}">
+                <div class="state-icon state-declined" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18"></path>
+                        <path d="m6 6 12 12"></path>
+                    </svg>
+                </div>
+                <h1 class="h3 fw-bold mb-2">Your response has been recorded</h1>
+                <p class="text-muted mb-4">
+                    Thank you for taking the time to respond. Your answer has been
+                    shared with the blood donation team for this request.
+                </p>
+                <div class="alert alert-secondary border-0 small" role="alert">
+                    If your circumstances change, please contact the blood donation
+                    team directly.
+                </div>
+            </div>
+
+            <!-- EXPIRED -->
+            <div th:if="${result.state.name() == 'EXPIRED'}">
+                <div class="state-icon state-expired" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path d="M12 7v5l3 2"></path>
+                    </svg>
+                </div>
+                <h1 class="h3 fw-bold mb-2">This response link has expired</h1>
+                <p class="text-muted mb-4">
+                    For safety, donor response links are valid for a limited time.
+                    If you are still interested in helping with this request, please
+                    contact the blood donation team.
+                </p>
+            </div>
+
+            <!-- ALREADY RESPONDED -->
+            <div th:if="${result.state.name() == 'ALREADY_RESPONDED'}">
+                <div class="state-icon state-already" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path d="M12 8h.01"></path>
+                        <path d="M11 12h1v4h1"></path>
+                    </svg>
+                </div>
+                <h1 class="h3 fw-bold mb-2">You have already submitted your response</h1>
+                <p class="text-muted mb-3">
+                    Your earlier response is still recorded and has not been changed.
+                </p>
+                <p class="mb-4">
+                    Current response:
+                    <span class="badge text-bg-danger ms-1"
+                          th:text="${result.existingStatus}">ACCEPTED</span>
+                </p>
+            </div>
+
+            <!-- INVALID -->
+            <div th:if="${result.state.name() == 'INVALID'}">
+                <div class="state-icon state-invalid" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path d="M12 8v4"></path>
+                        <path d="M12 16h.01"></path>
+                    </svg>
+                </div>
+                <h1 class="h3 fw-bold mb-2">This link is not valid</h1>
+                <p class="text-muted mb-4">
+                    We could not verify this response link. It may have been copied
+                    incorrectly or is no longer available. Please use the link from
+                    your latest LifeLink email.
+                </p>
+            </div>
+
+            <div class="reference-chip mt-2"
+                 th:if="${result.requestReference != null}">
+                <span class="text-muted small d-block">Request reference</span>
+                <span class="fw-bold" th:text="${result.requestReference}">BR-000001</span>
+                <span class="text-muted small d-block mt-1"
+                      th:if="${result.bloodGroup != null}">
+                    Blood group
+                    <strong class="text-danger" th:text="${result.bloodGroup}">O+</strong>
+                </span>
+            </div>
+
+            <div class="mt-4">
+                <a href="/login" class="btn btn-danger px-4">Go to LifeLink</a>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

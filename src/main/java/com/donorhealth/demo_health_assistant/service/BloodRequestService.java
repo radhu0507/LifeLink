@@ -10,11 +10,13 @@ import com.donorhealth.demo_health_assistant.dto.DonorMatch;
 
 
 import com.donorhealth.demo_health_assistant.dto.DonorMatch;
+import com.donorhealth.demo_health_assistant.event.BloodRequestApprovedEvent;
 import com.donorhealth.demo_health_assistant.model.BloodRequest;
 import com.donorhealth.demo_health_assistant.model.RequestStatus;
 import com.donorhealth.demo_health_assistant.model.User;
 import com.donorhealth.demo_health_assistant.repository.BloodRequestRepository;
 import com.donorhealth.demo_health_assistant.repository.UserLookupRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -32,17 +34,20 @@ public class BloodRequestService {
     private final UserLookupRepository userLookupRepository;
     private final ProofStorageService proofStorageService;
     private final DonorMatchingService donorMatchingService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public BloodRequestService(
             BloodRequestRepository bloodRequestRepository,
             UserLookupRepository userLookupRepository,
             ProofStorageService proofStorageService,
-            DonorMatchingService donorMatchingService) {
+            DonorMatchingService donorMatchingService,
+            ApplicationEventPublisher eventPublisher) {
 
         this.bloodRequestRepository = bloodRequestRepository;
         this.userLookupRepository = userLookupRepository;
         this.proofStorageService = proofStorageService;
         this.donorMatchingService = donorMatchingService;
+        this.eventPublisher = eventPublisher;
     }
 
     public record ProofFile(
@@ -129,7 +134,15 @@ public class BloodRequestService {
         request.setStatus(RequestStatus.APPROVED);
         request.setAdminRemarks(null);
 
-        return bloodRequestRepository.save(request);
+        BloodRequest saved = bloodRequestRepository.save(request);
+
+        // The listener uses @TransactionalEventListener(AFTER_COMMIT), so the
+        // dispatch happens only if this approval transaction really commits.
+        // requirePending() above also guarantees this transition fires once.
+        eventPublisher.publishEvent(
+                new BloodRequestApprovedEvent(saved.getId()));
+
+        return saved;
     }
 
     @Transactional

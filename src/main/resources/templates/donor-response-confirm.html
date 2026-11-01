@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirm your response - LifeLink</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #fff5f4 0%, #f5f7fb 55%, #eef2f7 100%);
+            min-height: 100vh;
+        }
+
+        .response-card {
+            max-width: 560px;
+            border: none;
+            border-radius: 18px;
+            box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12);
+        }
+
+        .blood-chip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 72px;
+            height: 72px;
+            border-radius: 18px;
+            background-color: #fff1ef;
+            color: #b42318;
+            font-size: 26px;
+            font-weight: 800;
+            border: 1px solid #f3c9c5;
+        }
+
+        .btn-accept {
+            background-color: #157347;
+            border-color: #157347;
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .btn-accept:hover,
+        .btn-accept:focus {
+            background-color: #105c39;
+            border-color: #105c39;
+            color: #ffffff;
+        }
+
+        .btn-decline {
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: #475569;
+            font-weight: 600;
+        }
+
+        .btn-decline:hover,
+        .btn-decline:focus {
+            background-color: #f1f5f9;
+            border-color: #94a3b8;
+            color: #334155;
+        }
+
+        .btn-accept.is-selected {
+            box-shadow: 0 0 0 4px rgba(21, 115, 71, 0.18);
+        }
+
+        .btn-decline.is-selected {
+            box-shadow: 0 0 0 4px rgba(100, 116, 139, 0.18);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container d-flex align-items-center justify-content-center py-5">
+    <div class="card response-card w-100">
+        <div class="card-body p-4 p-md-5">
+
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <div class="blood-chip" th:text="${result.bloodGroup}">O+</div>
+                <div>
+                    <p class="text-uppercase text-muted small fw-bold mb-1">Blood request</p>
+                    <h1 class="h5 mb-0" th:text="${result.requestReference}">BR-000001</h1>
+                </div>
+            </div>
+
+            <h2 class="h4 fw-bold mb-2">Confirm your response</h2>
+            <p class="text-muted mb-4">
+                You can help with this request. Please confirm the response you want
+                to submit. Your answer is recorded for this request only.
+            </p>
+
+            <ul class="list-group list-group-flush mb-4">
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted">Hospital</span>
+                    <span class="fw-semibold text-end" th:text="${result.hospitalName}">City Hospital</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted">City</span>
+                    <span class="fw-semibold" th:text="${result.city}">Chennai</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between px-0">
+                    <span class="text-muted">Units required</span>
+                    <span class="fw-semibold" th:text="${result.unitsNeeded}">2</span>
+                </li>
+            </ul>
+
+            <div class="alert alert-warning border-0 small" role="alert">
+                <strong>A YES response is not a medical clearance.</strong>
+                It only tells the blood donation team that you are willing to be
+                contacted about this specific request.
+            </div>
+
+            <form th:action="@{/donor/respond}" method="post" class="d-grid gap-2">
+                <input type="hidden" name="token" th:value="${token}">
+
+                <button type="submit"
+                        name="action"
+                        value="YES"
+                        class="btn btn-accept btn-lg py-3"
+                        th:classappend="${selectedAction == 'YES'} ? ' is-selected'">
+                    Yes, I am willing to help
+                </button>
+
+                <button type="submit"
+                        name="action"
+                        value="NO"
+                        class="btn btn-decline btn-lg py-3"
+                        th:classappend="${selectedAction == 'NO'} ? ' is-selected'">
+                    No, not this time
+                </button>
+            </form>
+
+            <p class="text-center text-muted small mt-4 mb-0">
+                You can close this page if you do not want to respond.
+            </p>
+
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

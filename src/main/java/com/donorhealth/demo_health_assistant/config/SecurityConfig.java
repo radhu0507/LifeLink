@@ -64,6 +64,8 @@ public class SecurityConfig {
                                 "/login",
                                 "/verify-otp",
                                 "/verify-otp/**",
+                                "/donor/respond",
+                                "/donor/respond/**",
                                 "/css/**",
                                 "/js/**",
                                 "/images/**",

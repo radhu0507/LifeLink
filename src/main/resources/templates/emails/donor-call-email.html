@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="x-apple-disable-message-reformatting">
+    <title>LifeLink blood request</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f6f8;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+       style="background-color:#f4f6f8;padding:24px 12px;">
+    <tr>
+        <td align="center">
+
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                   style="max-width:600px;width:100%;background-color:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">
+
+                <tr>
+                    <td style="background-color:#b42318;padding:22px 28px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                            <tr>
+                                <td style="font-size:22px;font-weight:bold;color:#ffffff;letter-spacing:0.3px;">
+                                    LifeLink
+                                </td>
+                                <td align="right" style="font-size:12px;color:#ffe4e0;">
+                                    Blood Donation Network
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td style="padding:26px 28px 8px 28px;">
+                        <span style="display:inline-block;background-color:#7a1a12;color:#ffffff;font-size:11px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;padding:7px 12px;border-radius:999px;">
+                            Emergency blood request
+                        </span>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td style="padding:16px 28px 0 28px;">
+                        <p style="margin:0 0 14px 0;font-size:16px;line-height:24px;">
+                            Hello <strong th:text="${donorName}">Donor</strong>,
+                        </p>
+                        <p style="margin:0 0 18px 0;font-size:15px;line-height:23px;color:#374151;">
+                            A patient at <strong th:text="${hospitalName}">City Hospital</strong>
+                            urgently needs blood. You are receiving this message because your
+                            blood group and location match this request.
+                        </p>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td style="padding:0 28px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                               style="background-color:#fff7f6;border:1px solid #f3c9c5;border-radius:10px;">
+                            <tr>
+                                <td align="center" style="padding:18px 14px 6px 14px;">
+                                    <div style="font-size:12px;font-weight:bold;letter-spacing:1px;color:#8b1c13;text-transform:uppercase;">
+                                        Blood group needed
+                                    </div>
+                                    <div th:text="${bloodGroup}"
+                                         style="font-size:44px;line-height:52px;font-weight:bold;color:#b42318;">
+                                        O+
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding:0 20px 18px 20px;">
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                                           style="font-size:14px;line-height:22px;color:#374151;">
+                                        <tr>
+                                            <td style="padding:5px 0;color:#6b7280;width:42%;">Patient</td>
+                                            <td style="padding:5px 0;font-weight:bold;"
+                                                th:text="${patientName}">Patient name</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding:5px 0;color:#6b7280;">Units required</td>
+                                            <td style="padding:5px 0;font-weight:bold;"
+                                                th:text="${units}">2</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding:5px 0;color:#6b7280;">Hospital</td>
+                                            <td style="padding:5px 0;font-weight:bold;"
+                                                th:text="${hospitalName}">City Hospital</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding:5px 0;color:#6b7280;">City</td>
+                                            <td style="padding:5px 0;font-weight:bold;"
+                                                th:text="${city}">Chennai</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding:5px 0;color:#6b7280;">Urgency</td>
+                                            <td style="padding:5px 0;font-weight:bold;color:#b42318;"
+                                                th:text="${urgency}">URGENT</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding:5px 0;color:#6b7280;">Request reference</td>
+                                            <td style="padding:5px 0;font-weight:bold;"
+                                                th:text="${requestReference}">BR-000001</td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td style="padding:22px 28px 4px 28px;">
+                        <p style="margin:0 0 14px 0;font-size:15px;line-height:23px;color:#374151;">
+                            Can you help for this request? Please choose one option:
+                        </p>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td style="padding:0 28px 18px 28px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                            <tr>
+                                <td width="50%" align="center" style="padding:0 6px 0 0;">
+                                    <a th:href="${yesUrl}"
+                                       href="#"
+                                       style="display:block;background-color:#157347;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:14px 12px;border-radius:8px;text-align:center;">
+                                        YES, I can help
+                                    </a>
+                                </td>
+                                <td width="50%" align="center" style="padding:0 0 0 6px;">
+                                    <a th:href="${noUrl}"
+                                       href="#"
+                                       style="display:block;background-color:#ffffff;color:#6b7280;text-decoration:none;font-size:16px;font-weight:bold;padding:13px 12px;border:1px solid #d1d5db;border-radius:8px;text-align:center;">
+                                        NO, not this time
+                                    </a>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td style="padding:0 28px 10px 28px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                               style="background-color:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;">
+                            <tr>
+                                <td style="padding:12px 14px;font-size:12px;line-height:19px;color:#6b7280;">
+                                    <strong style="color:#374151;">Please note:</strong>
+                                    answering YES means you are willing to be contacted about this
+                                    request. It does not confirm medical eligibility or guarantee a
+                                    donation. The blood donation team will contact you with next steps.
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td style="padding:8px 28px 0 28px;">
+                        <p style="margin:0 0 6px 0;font-size:13px;line-height:20px;color:#6b7280;">
+                            This response link expires on
+                            <strong th:text="${expiryTime}" style="color:#374151;">01 Jan 2026, 10:00 AM</strong>.
+                        </p>
+                        <p style="margin:0 0 18px 0;font-size:13px;line-height:20px;color:#6b7280;">
+                            If the link has expired, please contact the blood donation team if you
+                            are still able to help.
+                        </p>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td style="padding:0 28px 24px 28px;">
+                        <p style="margin:0;font-size:15px;line-height:23px;color:#374151;">
+                            Thank you for being part of the LifeLink community. Every response
+                            helps a patient get closer to the care they need.
+                        </p>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td style="background-color:#f9fafb;border-top:1px solid #e5e7eb;padding:16px 28px;">
+                        <p style="margin:0;font-size:11px;line-height:18px;color:#9ca3af;">
+                            This is an automated message from LifeLink. Please do not reply to
+                            this email. If you received it by mistake, you can safely ignore it.
+                        </p>
+                    </td>
+                </tr>
+
+            </table>
+
+        </td>
+    </tr>
+</table>
+
+</body>
+</html>
