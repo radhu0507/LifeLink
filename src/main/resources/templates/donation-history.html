@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
@@ -39,7 +40,6 @@
                         Your blood donation records
                     </p>
 
-
                     <!-- Success message -->
                     <div th:if="${successMessage}"
                          class="alert alert-success"
@@ -51,7 +51,6 @@
 
                     </div>
 
-
                     <!-- Error message -->
                     <div th:if="${errorMessage}"
                          class="alert alert-danger"
@@ -62,7 +61,6 @@
                         </span>
 
                     </div>
-
 
                     <!-- No donations -->
                     <div th:if="${#lists.isEmpty(donations)}"
@@ -78,7 +76,6 @@
                         </a>
 
                     </div>
-
 
                     <!-- Donation table -->
                     <div th:unless="${#lists.isEmpty(donations)}">
@@ -99,7 +96,6 @@
 
                                 </thead>
 
-
                                 <tbody>
 
                                 <tr th:each="donation : ${donations}">
@@ -110,7 +106,6 @@
                                             'dd MMM yyyy')}">
                                         Date
                                     </td>
-
 
                                     <!-- Recipient -->
                                     <td>
@@ -127,27 +122,24 @@
 
                                     </td>
 
-
                                     <!-- Location -->
                                     <td th:text="${donation.location}">
                                         Location
                                     </td>
 
-
                                     <!-- Status -->
                                     <td>
 
                                         <span class="badge"
-                                              th:classappend="${donation.status.name() == 'COMPLETED'} ? 'bg-success'
-                                                              : ${donation.status.name() == 'PENDING'} ? 'bg-warning text-dark'
-                                                              : ${donation.status.name() == 'CANCELLED'} ? 'bg-secondary'
-                                                              : 'bg-danger'"
+                                              th:classappend="${donation.status.name() == 'COMPLETED' ? 'bg-success' :
+                                                               donation.status.name() == 'PENDING' ? 'bg-warning text-dark' :
+                                                               donation.status.name() == 'CANCELLED' ? 'bg-secondary' :
+                                                               'bg-danger'}"
                                               th:text="${donation.status}">
                                             Status
                                         </span>
 
                                     </td>
-
 
                                     <!-- Receipt -->
                                     <td>
@@ -175,7 +167,6 @@
 
                                         </div>
 
-
                                         <!-- Receipt uploaded and waiting -->
                                         <div th:if="${donation.receiptFilePath != null
                                                      and donation.status.name() == 'PENDING'}">
@@ -190,7 +181,6 @@
 
                                         </div>
 
-
                                         <!-- Completed -->
                                         <div th:if="${donation.status.name() == 'COMPLETED'}">
 
@@ -199,7 +189,6 @@
                                             </span>
 
                                         </div>
-
 
                                         <!-- Cancelled / No show -->
                                         <div th:if="${donation.status.name() == 'CANCELLED'
@@ -222,7 +211,6 @@
                         </div>
 
                     </div>
-
 
                     <!-- Back -->
                     <p class="text-center mt-3 mb-0">
