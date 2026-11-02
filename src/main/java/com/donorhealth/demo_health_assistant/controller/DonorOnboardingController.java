@@ -32,7 +32,9 @@ public class DonorOnboardingController {
     }
 
     @GetMapping
-    public String showOnboarding(Authentication authentication, Model model) {
+    public String showOnboarding(
+            Authentication authentication,
+            Model model) {
 
         UserPrincipal principal = getPrincipal(authentication);
 
@@ -67,9 +69,12 @@ public class DonorOnboardingController {
             RedirectAttributes redirectAttributes) {
 
         UserPrincipal principal = getPrincipal(authentication);
+
         System.out.println("=== ONBOARDING SUBMIT REACHED ===");
+
         try {
             System.out.println("=== CALLING ONBOARDING SERVICE ===");
+
             DonorProfile profile = onboardingService.submitOnboarding(
                     principal.getUser().getId(),
                     firstTimeDonor,
@@ -84,14 +89,17 @@ public class DonorOnboardingController {
                     hasChronicCondition
             );
 
-            redirectAttributes.addFlashAttribute("successMessage",
+            redirectAttributes.addFlashAttribute(
+                    "successMessage",
                     "Your donor onboarding documents were submitted successfully. "
-                            + "Your blood test report and donation proof will be reviewed "
-                            + "during donor eligibility checking.");
+                            + "Your documents are now awaiting admin review."
+            );
 
-            return "redirect:/donor/onboarding";
+            // Redirect to home page after successful onboarding.
+            return "redirect:/";
 
         } catch (IllegalArgumentException e) {
+
             model.addAttribute("errorMessage", e.getMessage());
             model.addAttribute("today", LocalDate.now());
             model.addAttribute("earliestBloodTestDate",
@@ -100,9 +108,12 @@ public class DonorOnboardingController {
             return "donor-onboarding";
 
         } catch (IOException e) {
+
             model.addAttribute(
                     "errorMessage",
-                    "A document could not be stored. Please try again.");
+                    "A document could not be stored. Please try again."
+            );
+
             model.addAttribute("today", LocalDate.now());
             model.addAttribute("earliestBloodTestDate",
                     LocalDate.now().minusDays(14));
@@ -111,9 +122,12 @@ public class DonorOnboardingController {
         }
     }
 
-    private UserPrincipal getPrincipal(Authentication authentication) {
+    private UserPrincipal getPrincipal(
+            Authentication authentication) {
+
         if (authentication == null
                 || !(authentication.getPrincipal() instanceof UserPrincipal)) {
+
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED,
                     "Please log in to continue.");
